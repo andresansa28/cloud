@@ -1,0 +1,162 @@
+Devo estendere il frontend Vue 3 + TypeScript + Vuetify 3 per integrare i 5 nuovi endpoint statistici e storici di API-Football appena creati nel backend Spring Boot, **riutilizzando il più possibile** le interfacce (`src/types/ApiFootball.ts`), i componenti e lo stile Vuetify 3 già presenti nel progetto.
+
+### Vincoli e Regole Architetturali
+1. **Stagioni Storiche (Piano Free)**: Tutte le selezioni relative allo storico devono essere **rigorosamente limitate agli anni `[2024, 2023, 2022]`** (default `2024`). Non mostrare altri anni.
+2. **Riutilizzo del codice esistente**:
+   - Riutilizza l'interfaccia `ApiFootballMatch` per la lista degli scontri diretti (`/headtohead`), che restituisce lo stesso identico formato delle partite del giorno.
+   - Riutilizza la lista dei campionati principali (`TOP_LEAGUES`: Serie A `135`, Serie B `136`, Premier League `39`, Championship `40`, La Liga `140`, Bundesliga `78`, Ligue 1 `61`, Champions League `2`, Europa League `3`, Brasileirão `71`).
+   - Mantieni lo stesso linguaggio grafico Vuetify 3 (`v-container`, `v-card variant="flat" border rounded="lg"`, `v-tabs`, `v-window`, `v-table`, `v-chip`).
+3. **Grafici interattivi**: Installa e usa `chart.js` e `vue-chartjs` (se non già presenti nel `package.json`) per visualizzare grafici interattivi sull'andamento delle squadre e dei calciatori[cite: 1].
+
+---
+
+### 1. Endpoint Backend Spring Boot da collegare
+1. **Classifica Storica**: `GET http://localhost:8080/api/apifootball/standings?league={leagueId}&season={season}`
+2. **Statistiche Stagionali Squadra**: `GET http://localhost:8080/api/apifootball/teams/statistics?league={leagueId}&season={season}&team={teamId}`
+3. **Statistiche Calciatori Rosa**: `GET http://localhost:8080/api/apifootball/players?league={leagueId}&season={season}&team={teamId}&page={page}`
+4. **Scontri Diretti Storici (H2H)**: `GET http://localhost:8080/api/apifootball/headtohead?team1={homeTeamId}&team2={awayTeamId}`
+5. **Previsioni Algoritmiche Match**: `GET http://localhost:8080/api/apifootball/predictions/{fixtureId}`
+
+---
+
+### 2. Aggiornamento `DettaglioPartita.vue` (Aggiunta Tab "Previsioni & H2H")
+Nel file `DettaglioPartita.vue` abbiamo già a disposizione `match.fixture.id`, `match.teams.home.id` e `match.teams.away.id`.
+Aggiungi un **4° tab** chiamato **"Previsioni & H2H"** (caricato *on-demand* tramite `watch` solo quando l'utente apre quel tab, per risparmiare chiamate API) che esegue in parallelo (`Promise.allSettled`) le chiamate a `/predictions/{fixtureId}` e `/headtohead?team1=...&team2=...` e mostra:
+- **Sezione Previsioni Algoritmiche**:
+  - Card con il consiglio dell'algoritmo (`predictions.advice`) e il vincitore stimato (`predictions.winner.name`).
+  - Barre percentuali (`v-progress-linear`) per probabilità **1 (Casa)**, **X (Pareggio)**, **2 (Trasferta)** prese da `predictions.percent`.
+  - Confronto parametri (`comparison`: Forza Attacco `att`, Difesa `def`, Forma `form`, Distribuzione Poisson `poisson_distribution`, Scontri Diretti `h2h`) visualizzato con barre comparative o un **grafico Radar interattivo** (`vue-chartjs`) tra squadra di casa e squadra in trasferta.
+- **Sezione Scontri Diretti Storici (H2H)**:
+  - Lista cronologica degli ultimi precedenti tra le due squadre (`response` di `/headtohead`, usando il tipo `ApiFootballMatch`) con data, competizione, loghi, risultato finale e badge colorato per il vincitore.
+
+---
+
+### 3. Nuova Vista `src/views/StoricoStatistiche.vue` (Rotta `/storico` + Link nella Navbar)
+Crea una nuova pagina dedicata all'analisi storica (2022–2024) di campionati, squadre e calciatori, aggiungendo la voce **"Storico & Stats"** nella barra di navigazione (`App.vue`) e nel router (`src/router/index.ts`):
+- **Barra Filtri Superiore**:
+  - Selettore **Campionato** (`v-select` con i campionati principali: Serie A `135`, Premier League `39`, La Liga `140`, Bundesliga `78`, Ligue 1 `61`, Champions League `2`, ecc.).
+  - Selettore **Stagione** (`v-btn-toggle` o `v-chip-group` obbligatorio con le sole opzioni **`2024`**, **`2023`**, **`2022`**).
+  - Appena cambiano Campionato o Stagione, chiama `GET /api/apifootball/standings?league=...&season=...`.
+- **Tabella Classifica Storica + Selezione Squadra**:
+  - Mostra la classifica storica della stagione selezionata (`response[0].league.standings[0]`).
+  - **Ottimizzazione API**: Usa l'elenco delle squadre già ottenuto dalla classifica per popolare un selettore **"Analizza Squadra"** (e rendi cliccabile ogni riga della classifica per selezionare direttamente quella squadra!).
+- **Pannello Analisi Approfondita della Squadra Selezionata** (organizzato in 2 sub-tab o sezioni):
+  1. **Statistiche Squadra & Grafici** (`GET /api/apifootball/teams/statistics?league=...&season=...&team=...`):
+     - KPI Card: Striscia di forma (`form` con chip colorati W/D/L), Partite Giocate, Vittorie/Pareggi/Sconfitte (Casa vs Trasferta), Clean Sheet (`clean_sheet.total`), Partite senza segnare (`failed_to_score.total`).
+     - **Grafico a Barre Interattivo (Chart.js)**: Distribuzione dei **Gol Fatti vs Gol Subiti per fasce da 15 minuti** (`0-15`, `16-30`, `31-45`, `46-60`, `61-75`, `76-90`) letta da `goals.for.minute` e `goals.against.minute`.
+     - **Moduli Tattici Utilizzati**: Lista/chip dei moduli (`lineups`: es. `4-3-3` giocato `24` volte).
+  2. **Prestazioni Singoli Calciatori** (`GET /api/apifootball/players?league=...&season=...&team=...&page=1`):
+     - Campo di ricerca per nome giocatore e filtro per ruolo (`Attaccanti`, `Centrocampisti`, `Difensori`, `Portieri`).
+     - Tabella ordinabile (`v-data-table` o `v-table`) con foto giocatore (`player.photo`), nome, ruolo, presenze (`games.appearences`), minuti (`games.minutes`), **Voto Medio (`games.rating`)**, Gol (`goals.total`), Assist (`goals.assists`), Tiri (`shots.total`), Passaggi Chiave (`passes.key`), Contrasti (`tackles.total`) e Cartellini.
+     - Pulsante "Carica altri" (`page + 1`) se `paging.current < paging.total`.
+     - Al click su un calciatore, apri un `v-dialog` con la sua scheda dettagliata e un **Grafico Radar** delle sue metriche chiave (Gol, Assist, Tiri in porta, Passaggi chiave, Contrasti, Voto).
+
+---
+
+### 4. Strutture JSON reali di riferimento (Attenzione ai nomi esatti dei campi!)
+
+1. **`/teams/statistics` (`response` è un OGGETTO, non un array!)**:
+```json
+{
+  "response": {
+    "form": "WWDLW",
+    "fixtures": {
+      "played": { "home": 19, "away": 19, "total": 38 },
+      "wins": { "home": 12, "away": 10, "total": 22 },
+      "draws": { "home": 4, "away": 5, "total": 9 },
+      "loses": { "home": 3, "away": 4, "total": 7 }
+    },
+    "goals": {
+      "for": {
+        "total": { "home": 38, "away": 30, "total": 68 },
+        "average": { "home": "2.0", "away": "1.6", "total": "1.8" },
+        "minute": {
+          "0-15": { "total": 8, "percentage": "11.76%" },
+          "16-30": { "total": 12, "percentage": "17.65%" },
+          "31-45": { "total": 10, "percentage": "14.71%" },
+          "46-60": { "total": 14, "percentage": "20.59%" },
+          "61-75": { "total": 11, "percentage": "16.18%" },
+          "76-90": { "total": 13, "percentage": "19.12%" }
+        }
+      },
+      "against": {
+        "total": { "home": 15, "away": 20, "total": 35 },
+        "minute": { "0-15": { "total": 4 }, "16-30": { "total": 5 }, "31-45": { "total": 6 }, "46-60": { "total": 7 }, "61-75": { "total": 6 }, "76-90": { "total": 7 } }
+      }
+    },
+    "lineups": [{ "formation": "4-2-3-1", "played": 25 }],
+    "clean_sheet": { "home": 9, "away": 6, "total": 15 },
+    "failed_to_score": { "home": 2, "away": 4, "total": 6 }
+  }
+}
+
+    /players (Nota: appearences è scritto con due e):
+
+JSON
+
+{
+  "paging": { "current": 1, "total": 2 },
+  "response": [
+    {
+      "player": { "id": 1100, "name": "R. Leão", "age": 24, "nationality": "Portugal", "photo": "..." },
+      "statistics": [
+        {
+          "games": { "appearences": 34, "minutes": 2540, "position": "Attacker", "rating": "7.32" },
+          "shots": { "total": 78, "on": 35 },
+          "goals": { "total": 9, "assists": 9 },
+          "passes": { "total": 890, "key": 58, "accuracy": 79 },
+          "tackles": { "total": 14, "interceptions": 5 },
+          "cards": { "yellow": 5, "red": 1 }
+        }
+      ]
+    }
+  ]
+}
+
+    /standings:
+
+JSON
+
+{
+  "response": [
+    {
+      "league": {
+        "id": 135, "name": "Serie A", "season": 2024,
+        "standings": [
+          [
+            {
+              "rank": 1,
+              "team": { "id": 505, "name": "Inter", "logo": "..." },
+              "points": 94, "goalsDiff": 67, "form": "WDWLW",
+              "all": { "played": 38, "win": 29, "draw": 7, "lose": 2, "goals": { "for": 89, "against": 22 } }
+            }
+          ]
+        ]
+      }
+    }
+  ]
+}
+
+    /predictions/{fixtureId}:
+
+JSON
+
+{
+  "response": [
+    {
+      "predictions": {
+        "winner": { "id": 505, "name": "Inter", "comment": "Win or draw" },
+        "advice": "Double chance : Inter or draw",
+        "percent": { "home": "45%", "draw": "35%", "away": "20%" }
+      },
+      "comparison": {
+        "form": { "home": "60%", "away": "40%" },
+        "att": { "home": "65%", "away": "35%" },
+        "def": { "home": "55%", "away": "45%" },
+        "poisson_distribution": { "home": "62%", "away": "38%" },
+        "h2h": { "home": "50%", "away": "50%" },
+        "total": { "home": "58%", "away": "42%" }
+      }
+    }
+  ]
+}

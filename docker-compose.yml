@@ -1,0 +1,64 @@
+services:
+  # Servizio Database MySQL
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-container
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: calcio_db
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql # Rende i dati persistenti ai riavvii
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Servizio Backend (Spring Boot)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: backend-image:latest
+    container_name: backend-container
+    ports:
+      - "0.0.0.0:8080:8080"
+    volumes:
+      - ./backend/src:/app/src
+      - ./backend/target:/app/target
+      - maven-cache:/root/.m2
+      - ./backend/pom.xml:/app/pom.xml
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      # Variabili per connettere Spring Boot a MySQL usando il nome del container "mysql"
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/calcio_db?useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+    depends_on:
+      mysql:
+        condition: service_healthy # Attende che MySQL sia pronto prima di avviare il backend
+
+
+  # Servizio Frontend (Vue.js + Vite)
+  frontend:
+    build:
+      context: ./frontend/my-vue-app
+      dockerfile: Dockerfile
+    image: frontend-image:latest
+    container_name: frontend-container
+    ports:
+      - "0.0.0.0:5173:5173"
+    volumes:
+      - ./frontend/my-vue-app:/app
+      - vue-modules:/app/node_modules
+    environment:
+      - NODE_ENV=development
+    depends_on:
+      - backend
+
+volumes:
+  maven-cache:
+  mysql-data:
+  vue-modules:

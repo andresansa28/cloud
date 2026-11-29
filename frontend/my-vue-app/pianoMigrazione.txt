@@ -1,0 +1,125 @@
+Devo migrare il frontend Vue 3 + TypeScript + Vuetify 3 da `football-data.org` a **API-Football v3** per quanto riguarda le partite del giorno e il dettaglio singola partita, mantenendo `football-data.org` **solo** per le classifiche dei campionati (tramite una mappa statica di ID).
+
+### Regole fondamentali dell'architettura
+1. **Elimina completamente** tutta la vecchia logica di normalizzazione e confronto nomi tra squadre (`normalizzaNome`, `controlloPartita`, passaggio di `home`/`away`/`date` nei `query` params del router). Ora usiamo direttamente `fixture.id` univoco di API-Football.
+2. Mantieni lo stile grafico Vuetify 3 pulito, moderno e responsive già presente nel progetto.
+3. Procedi modificando in ordine:
+   - `src/types/ApiFootball.ts` (nuove interfacce TypeScript)
+   - `src/views/HomePartite.vue` (o il file della dashboard partite)
+   - `src/views/DettaglioPartita.vue`
+
+---
+
+### 1. Endpoint Backend Spring Boot già esistenti da chiamare
+- **Partite per data**: `GET http://localhost:8080/api/apifootball/matches?date=YYYY-MM-DD`
+  *(Restituisce il JSON standard di API-Football `/fixtures?date=...` con l'array dentro `response.data.response`)*.
+- **Dettaglio completo singola partita**: `GET http://localhost:8080/api/apifootball/lineups/${id}`
+  *(Questo endpoint backend chiama `/fixtures?id={id}` di API-Football e restituisce dentro `response.data.response[0]` tutto insieme: `fixture`, `league`, `teams`, `goals`, `score`, `events`, `lineups`, `statistics`)*.
+- **Classifica campionato** (resta su `football-data.org`): `GET http://localhost:8080/api/football/competition/${code}/standings`
+
+---
+
+### 2. Specifiche per `HomePartite.vue`
+- Scarica le partite chiamando `GET http://localhost:8080/api/apifootball/matches?date=YYYY-MM-DD`.
+- **Filtro campionati**: API-Football restituisce centinaia di partite minori/giovanili. Filtra `response.data.response` mostrando solo i campionati principali presenti in questa whitelist:
+  `const TOP_LEAGUES = new Set([2, 3, 848, 135, 136, 137, 39, 40, 140, 78, 61, 71])`
+- Raggruppa le partite filtrate per `item.league.id`.
+- **Link alla classifica**: Usa questa mappa statica per collegare l'ID campionato di API-Football al codice di `football-data.org`:
+  ```ts
+  const MAPPA_CLASSIFICHE: Record<number, string> = {
+    2: 'CL', 39: 'PL', 40: 'ELC', 61: 'FL1', 71: 'BSA',
+    78: 'BL1', 88: 'DED', 94: 'PPL', 135: 'SA', 140: 'PD'
+  }
+
+Se MAPPA_CLASSIFICHE[gruppo.league.id] esiste, rendi cliccabile l'intestazione del campionato verso /competizione/${MAPPA_CLASSIFICHE[gruppo.league.id]} (mostrando un chip/icona "Classifica"); altrimenti mostrala come semplice intestazione non cliccabile.
+
+    Click sulla card partita: Naviga semplicemente a /dettaglioPartita/${item.fixture.id} senza query params.
+
+    Gestione stati partita (item.fixture.status.short):
+
+        In corso ('1H', 'HT', '2H', 'ET', 'P', 'BT'): bordo verde, badge live con item.fixture.status.elapsed + "'" (o 'INT' se 'HT').
+
+        Finite ('FT', 'AET', 'PEN'): badge 'FINALE'.
+
+        Non iniziate ('NS', 'TBD'): mostra l'orario locale formattato da item.fixture.date.
+
+3. Specifiche per DettaglioPartita.vue
+
+    All'apertura (onMounted), leggi route.params.id e fai una sola chiamata a GET http://localhost:8080/api/apifootball/lineups/${route.params.id}.
+
+    Estrai const match = response.data.response[0].
+
+    Tabellone Hero superiore: Mostra nome campionato (match.league.name), turno (match.league.round), loghi e nomi squadre (match.teams.home, match.teams.away), punteggio (match.goals.home : match.goals.away), parziale 1° tempo (match.score.halftime), stadio (match.fixture.venue.name) e arbitro (match.fixture.referee).
+
+    3 Tab (v-tabs + v-window):
+
+        Tab "Formazioni": Legge match.lineups. Se vuoto (length < 2), mostra un card elegante con messaggio "Formazioni ufficiali non ancora disponibili". Altrimenti mostra 2 colonne (Casa e Trasferta) con logo, allenatore (coach.name), badge modulo (formation), lista 11 titolari (startXI con numero maglia, nome e badge ruolo G/D/M/F) e lista panchina (substitutes).
+
+        Tab "Cronaca": Legge match.events. Mostra una timeline/lista cronologica di gol (type === 'Goal', distinguendo rigori detail === 'Penalty' e autogol detail === 'Own Goal'), cartellini (type === 'Card' con icona gialla o rossa) e sostituzioni (type === 'subst', indicando giocatore entrato assist.name e uscito player.name) con il minuto (time.elapsed + eventuale +time.extra). Se vuoto, mostra "Nessun evento registrato".
+
+        Tab "Statistiche": Legge match.statistics (array di 2 elementi, casa e trasferta). Mostra barre comparative (v-progress-linear) per le voci principali: Ball Possession, Total Shots, Shots on Goal, expected_goals (etichettato "Expected Goals (xG)"), Total passes, Passes accurate, Corner Kicks, Fouls, Yellow Cards. Se vuoto, mostra "Statistiche non disponibili".
+
+4. Struttura JSON di riferimento reale da API-Football
+
+Usa esattamente questi nomi di proprietà per le interfacce TypeScript:
+JSON
+
+{
+  "fixture": {
+    "id": 1563286,
+    "referee": "Steve Martin",
+    "date": "2026-11-25T19:45:00+00:00",
+    "venue": { "id": 596, "name": "Vicarage Road", "city": "Watford" },
+    "status": { "long": "Match Finished", "short": "FT", "elapsed": 90, "extra": null }
+  },
+  "league": {
+    "id": 40,
+    "name": "Championship",
+    "country": "England",
+    "logo": "[https://media.api-sports.io/football/leagues/40.png](https://media.api-sports.io/football/leagues/40.png)",
+    "season": 2026,
+    "round": "Regular Season - 17"
+  },
+  "teams": {
+    "home": { "id": 38, "name": "Watford", "logo": "[https://media.api-sports.io/football/teams/38.png](https://media.api-sports.io/football/teams/38.png)", "winner": false },
+    "away": { "id": 67, "name": "Blackburn", "logo": "[https://media.api-sports.io/football/teams/67.png](https://media.api-sports.io/football/teams/67.png)", "winner": true }
+  },
+  "goals": { "home": 0, "away": 1 },
+  "score": {
+    "halftime": { "home": 0, "away": 0 },
+    "fulltime": { "home": 0, "away": 1 }
+  },
+  "events": [
+    {
+      "time": { "elapsed": 57, "extra": null },
+      "team": { "id": 67, "name": "Blackburn", "logo": "..." },
+      "player": { "id": 19072, "name": "Todd Cantwell" },
+      "assist": { "id": null, "name": null },
+      "type": "Goal",
+      "detail": "Penalty"
+    }
+  ],
+  "lineups": [
+    {
+      "team": { "id": 38, "name": "Watford", "logo": "..." },
+      "formation": "4-3-3",
+      "coach": { "id": 1201, "name": "E. Iordănescu", "photo": "..." },
+      "startXI": [
+        { "player": { "id": 31098, "name": "F. Ravaglia", "number": 1, "pos": "G", "grid": "1:1" } }
+      ],
+      "substitutes": [
+        { "player": { "id": 507646, "name": "Branimir Mlačić", "number": 29, "pos": "D", "grid": null } }
+      ]
+    }
+  ],
+  "statistics": [
+    {
+      "team": { "id": 38, "name": "Watford", "logo": "..." },
+      "statistics": [
+        { "type": "Ball Possession", "value": "48%" },
+        { "type": "Total Shots", "value": 12 },
+        { "type": "expected_goals", "value": "1.26" }
+      ]
+    }
+  ]
+}

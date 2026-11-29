@@ -1,0 +1,91 @@
+Devo potenziare la vista della singola competizione (`/competizione/:code`, es. `DettaglioCompetizione.vue`) che usa i dati di `football-data.org` v4 tramite il backend Spring Boot, riutilizzando `vue-chartjs` (`chart.js` v4 già installato) e lo stile Vuetify 3 del progetto.
+
+### 1. Endpoint Backend disponibili
+- **Classifica (già presente)**: `GET http://localhost:8080/api/football/competition/${code}/standings`
+- **Marcatori e Assist (nuovo)**: `GET http://localhost:8080/api/football/competition/${code}/scorers?limit=50`
+- **Partite concluse del torneo (nuovo)**: `GET http://localhost:8080/api/football/competition/${code}/matches?status=FINISHED`
+
+*(Nota Chart.js v4: assicurati di importare e registrare tutti i componenti necessari da `chart.js`: `CategoryScale, LinearScale, BarElement, PointElement, LineElement, ArcElement, Title, Tooltip, Legend, Filler`).*
+
+---
+
+### 2. Struttura a 3 Tab (`v-tabs` + `v-window`) nella vista Competizione
+
+#### Tab 1: "Classifica" (riuso dei dati già caricati da `/standings`)
+- L'array `standings` restituito da `/standings` contiene tre tabelle distinte dal campo `type`: `'TOTAL'`, `'HOME'` e `'AWAY'`.
+- Aggiungi un selettore **`v-btn-toggle`** (`Totale`, `Casa`, `Trasferta`) per filtrare istantaneamente la classifica senza fare nuove chiamate API (se `HOME` o `AWAY` non esistono, come nelle coppe, mostra solo `TOTAL`).
+- Mantieni tutte le colonne attuali (Posizione, Stemma + Squadra, PG, V, N, P, GF, GS, DR, PT, Forma).
+
+#### Tab 2: "Marcatori & Assist" (caricamento lazy all'apertura del tab)
+- Quando l'utente seleziona questo tab per la prima volta, chiama `GET http://localhost:8080/api/football/competition/${code}/scorers?limit=50`.
+- Aggiungi un **`v-btn-toggle`** con 3 modalità di classifica:
+  1. **Marcatori (Gol)**: ordina per `goals` decrescente (a parità, meno `playedMatches`).
+  2. **Assist-man (Assist)**: filtra i giocatori con `(assists ?? 0) > 0` e ordina per `assists` decrescente.
+  3. **Contributi Gol (G + A)**: ordina per `goals + (assists ?? 0)` decrescente.
+- **Grafico a Barre Orizzontali Interattivo (`<Bar>` con `indexAxis: 'y'`)**:
+  - Mostra i **Top 10 giocatori** della classifica selezionata. Nella modalità *Contributi Gol (G + A)* usa barre impilate (`stacked: true`) con due dataset: `Gol` e `Assist`.
+- **Tabella Completa (`v-table`)**:
+  - Colonne: `#`, Giocatore (`player.name` + `player.nationality`), Squadra (`team.crest` + `team.shortName`), Presenze (`playedMatches`), **Gol (`goals`)**, **Assist (`assists ?? 0`)**, Rigori (`penalties ?? 0`) e Media Gol/Partita (`(goals / playedMatches).toFixed(2)`).
+
+#### Tab 3: "Metriche & Grafici" (caricamento lazy all'apertura del tab)
+- Combina i dati della classifica `TOTAL` / `HOME` / `AWAY` già in memoria con la chiamata `GET http://localhost:8080/api/football/competition/${code}/matches?status=FINISHED` (gestita con `Promise.allSettled` così se la chiamata partite non è disponibile i grafici da classifica funzionano comunque).
+- **Riga di 4 KPI Card**:
+  1. **Partite Giocate** (totale match disputati nel torneo)
+  2. **Gol Totali & Media Gol/Partita** (es. `2.74 gol/match`)
+  3. **Miglior Attacco** (squadra con più `goalsFor` in classifica)
+  4. **Miglior Difesa** (squadra con meno `goalsAgainst` in classifica)
+- **3 Grafici Interattivi (`vue-chartjs`)**:
+  1. **Distribuzione Esiti 1 / X / 2 (`<Doughnut>`)**: calcolata dalle partite concluse (`score.winner === 'HOME_TEAM'`, `'DRAW'`, `'AWAY_TEAM'`), mostrando Vittorie Casa (1), Pareggi (X) e Vittorie Trasferta (2).
+  2. **Confronto Attacco vs Difesa per Squadra (`<Bar>`)**: grafico a barre raggruppate con `Gol Fatti` (verde/primary) vs `Gol Subiti` (rosso/error) per tutte le squadre in classifica.
+  3. **Andamento Gol per Giornata (`<Line>`)**: raggruppa le partite concluse per `matchday`, somma `score.fullTime.home + score.fullTime.away` per ogni giornata e mostra il trend dei gol segnati giornata dopo giornata.
+
+---
+
+### 3. Strutture JSON reali per le interfacce TypeScript (`src/types/FootballData.ts`)
+
+1. **`/scorers`**:
+```json
+{
+  "count": 50,
+  "scorers": [
+    {
+      "player": {
+        "id": 44,
+        "name": "Marcus Thuram",
+        "nationality": "France",
+        "section": "Offence"
+      },
+      "team": {
+        "id": 108,
+        "name": "FC Internazionale Milano",
+        "shortName": "Inter",
+        "tla": "INT",
+        "crest": "[https://crests.football-data.org/108.png](https://crests.football-data.org/108.png)"
+      },
+      "playedMatches": 12,
+      "goals": 9,
+      "assists": 3,
+      "penalties": 0
+    }
+  ]
+}
+
+    /matches?status=FINISHED:
+
+JSON
+
+{
+  "matches": [
+    {
+      "id": 497410,
+      "matchday": 1,
+      "status": "FINISHED",
+      "homeTeam": { "id": 108, "shortName": "Inter", "crest": "..." },
+      "awayTeam": { "id": 109, "shortName": "Juventus", "crest": "..." },
+      "score": {
+        "winner": "HOME_TEAM",
+        "fullTime": { "home": 2, "away": 1 }
+      }
+    }
+  ]
+}

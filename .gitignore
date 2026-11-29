@@ -1,0 +1,16 @@
+
+.env
+*.local
+
+
+backend/target/
+backend/build/
+*.jar
+*.war
+.idea/
+*.iml
+
+
+frontend/my-vue-app/node_modules
+frontend/my-vue-app/dist/
+frontend/my-vue-app/build/

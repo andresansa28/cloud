@@ -1,0 +1,153 @@
+package com.backend.service;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+
+import com.backend.exception.ErroreApiEsterna;
+
+import tools.jackson.databind.JsonNode;
+
+@Service
+public class FootballOrgService {
+
+    private RestClient restClient = null;
+
+    public FootballOrgService() {
+        this.restClient = RestClient.builder()
+                .baseUrl("https://api.football-data.org/v4")
+                .defaultHeader("X-Auth-Token", "05b6541521074e0e83f49918352ca1c6")
+                .build();
+    }
+
+    @Cacheable(value = "datiApi")
+    public JsonNode getTodayMatches() {
+        return restClient.get()
+                .uri("/matches")
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, (request, response) -> {
+                    throw new ErroreApiEsterna("L'API esterna ha risposto con errore HTTP " + response.getStatusCode());
+                })
+                .body(JsonNode.class);
+    }
+
+    // @Cacheable(value = "datiApi", key = "#date")
+    public JsonNode getMatchesInData(String date) {
+        DateTimeFormatter inputFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        DateTimeFormatter outputFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+
+        LocalDate giornoIniziale = LocalDate.parse(date, inputFormatter);
+        LocalDate giornoDopo = giornoIniziale.plusDays(1);
+        String giornoInizaleConvertita = giornoIniziale.format(outputFormatter);
+        String giornoDopoConvertita = giornoDopo.format(outputFormatter);
+
+        return restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/matches")
+                        .queryParam("dateFrom", giornoInizaleConvertita)
+                        .queryParam("dateTo", giornoDopoConvertita)
+                        .build())
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, (request, response) -> {
+                    throw new ErroreApiEsterna("L'API esterna ha risposto con errore HTTP " + response.getStatusCode());
+                })
+                .body(JsonNode.class);
+    }
+
+    public JsonNode getClassificaCompetizione(String codeCompetizione){
+        return restClient.get()
+        .uri(uriBuilder -> uriBuilder
+                        .path("/competitions")
+                        .pathSegment(codeCompetizione,"standings")
+                        .build())
+        .retrieve()
+        .onStatus(HttpStatusCode::isError, (request, response) -> {
+                    throw new ErroreApiEsterna("L'API esterna ha risposto con errore HTTP " + response.getStatusCode());
+                })
+                .body(JsonNode.class);
+    }
+
+    public JsonNode getAllCompetizioni(){
+        return restClient.get()
+        .uri(uriBuilder -> uriBuilder
+                        .path("/competitions")
+                        .build())
+        .retrieve()
+        .onStatus(HttpStatusCode::isError, (request, response) -> {
+                    throw new ErroreApiEsterna("L'API esterna ha risposto con errore HTTP " + response.getStatusCode());
+                })
+                .body(JsonNode.class);
+    }
+
+    public JsonNode getSquadraById(String id){
+       
+        return restClient.get()
+        .uri(uriBuilder -> uriBuilder
+                        .path("/competitions")
+                        .pathSegment(id)
+                        .build())
+        .retrieve()
+        .onStatus(HttpStatusCode::isError, (request, response) -> {
+                    throw new ErroreApiEsterna("L'API esterna ha risposto con errore HTTP " + response.getStatusCode());
+                })
+                .body(JsonNode.class);
+    }
+
+    // 1. Recupera classifica marcatori, assist e rigori della competizione
+@Cacheable(value = "marcatoriCompetizione", key = "{#code, #limit}")
+public JsonNode getMarcatoriCompetizione(String code, int limit) {
+    return restClient.get()
+            .uri(uriBuilder -> uriBuilder
+                    .path("/competitions/{code}/scorers")
+                    .queryParam("limit", limit)
+                    .build(code))
+            .retrieve()
+            .onStatus(HttpStatusCode::isError, (request, response) -> {
+                throw new ErroreApiEsterna("football-data.org errore HTTP " + response.getStatusCode());
+            })
+            .body(JsonNode.class);
+}
+
+// 2. Recupera le partite della competizione (es. status=FINISHED) per calcolare metriche e trend per giornata
+@Cacheable(value = "partiteCompetizione", key = "{#code, #status}")
+public JsonNode getPartiteCompetizione(String code, String status) {
+    return restClient.get()
+            .uri(uriBuilder -> uriBuilder
+                    .path("/competitions/{code}/matches")
+                    .queryParamIfPresent("status", java.util.Optional.ofNullable(status).filter(s -> !s.isBlank()))
+                    .build(code))
+            .retrieve()
+            .onStatus(HttpStatusCode::isError, (request, response) -> {
+                throw new ErroreApiEsterna("football-data.org errore HTTP " + response.getStatusCode());
+            })
+            .body(JsonNode.class);
+}
+// 1. Anagrafica club, allenatore, competizioni attive e rosa attuale
+@Cacheable(value = "dettaglioSquadraCorrente", key = "#teamId")
+public JsonNode getDettaglioSquadra(int teamId) {
+    return restClient.get()
+            .uri("/teams/{id}", teamId)
+            .retrieve()
+            .onStatus(HttpStatusCode::isError, (request, response) -> {
+                throw new ErroreApiEsterna("football-data.org errore HTTP " + response.getStatusCode());
+            })
+            .body(JsonNode.class);
+}
+
+// 2. Tutte le partite della squadra nella stagione corrente (disputate e future)
+@Cacheable(value = "partiteSquadraCorrente", key = "#teamId")
+public JsonNode getPartiteSquadra(int teamId) {
+    return restClient.get()
+            .uri("/teams/{id}/matches", teamId)
+            .retrieve()
+            .onStatus(HttpStatusCode::isError, (request, response) -> {
+                throw new ErroreApiEsterna("football-data.org errore HTTP " + response.getStatusCode());
+            })
+            .body(JsonNode.class);
+}
+
+}
