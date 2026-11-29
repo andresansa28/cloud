@@ -15,9 +15,9 @@ import com.backend.service.UtenteService;
 
 import lombok.RequiredArgsConstructor;
 
-@RestController 
-@RequiredArgsConstructor 
-@RequestMapping ("/api/utenti")
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/api/utenti")
 public class UserController {
 
     private final UtenteService service;
@@ -29,11 +29,11 @@ public class UserController {
     }
 
     @DeleteMapping("/elimina/{id}")
-    public ResponseEntity<String> eliminaUtente(@PathVariable Long id){
+    public ResponseEntity<String> eliminaUtente(@PathVariable Long id) {
         if (service.eliminaUtenteById(id)) {
             return ResponseEntity.ok("Utente eliminato");
         }
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Utente non trovato");
     }
-    
+
 }

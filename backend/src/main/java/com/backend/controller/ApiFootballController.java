@@ -31,44 +31,46 @@ public class ApiFootballController {
         return ResponseEntity.ok(ret);
     }
 
-    // GET http://localhost:8080/api/apifootball/teams/statistics?league=135&season=2023&team=489
-@GetMapping("/teams/statistics")
-public ResponseEntity<JsonNode> getStatisticheSquadra(
-        @RequestParam int league,
-        @RequestParam int season,
-        @RequestParam int team) {
-    return ResponseEntity.ok(apiFootballService.getStatisticheSquadra(league, season, team));
-}
+    // GET
+    // http://localhost:8080/api/apifootball/teams/statistics?league=135&season=2023&team=489
+    @GetMapping("/teams/statistics")
+    public ResponseEntity<JsonNode> getStatisticheSquadra(
+            @RequestParam int league,
+            @RequestParam int season,
+            @RequestParam int team) {
+        return ResponseEntity.ok(apiFootballService.getStatisticheSquadra(league, season, team));
+    }
 
-// GET http://localhost:8080/api/apifootball/players?league=135&season=2023&team=489&page=1
-@GetMapping("/players")
-public ResponseEntity<JsonNode> getStatisticheCalciatore(
-        @RequestParam int league,
-        @RequestParam int season,
-        @RequestParam int team,
-        @RequestParam(defaultValue = "1") int page) {
-    return ResponseEntity.ok(apiFootballService.getStatisticheCalciatore(league, season, team, page));
-}
+    // GET
+    // http://localhost:8080/api/apifootball/players?league=135&season=2023&team=489&page=1
+    @GetMapping("/players")
+    public ResponseEntity<JsonNode> getStatisticheCalciatore(
+            @RequestParam int league,
+            @RequestParam int season,
+            @RequestParam int team,
+            @RequestParam(defaultValue = "1") int page) {
+        return ResponseEntity.ok(apiFootballService.getStatisticheCalciatore(league, season, team, page));
+    }
 
-// GET http://localhost:8080/api/apifootball/standings?league=135&season=2023
-@GetMapping("/standings")
-public ResponseEntity<JsonNode> getClassificheStorico(
-        @RequestParam int league,
-        @RequestParam int season) {
-    return ResponseEntity.ok(apiFootballService.getClassificheStorico(league, season));
-}
+    // GET http://localhost:8080/api/apifootball/standings?league=135&season=2023
+    @GetMapping("/standings")
+    public ResponseEntity<JsonNode> getClassificheStorico(
+            @RequestParam int league,
+            @RequestParam int season) {
+        return ResponseEntity.ok(apiFootballService.getClassificheStorico(league, season));
+    }
 
-// GET http://localhost:8080/api/apifootball/headtohead?team1=489&team2=505
-@GetMapping("/headtohead")
-public ResponseEntity<JsonNode> getScontriDirettiStorico(
-        @RequestParam int team1,
-        @RequestParam int team2) {
-    return ResponseEntity.ok(apiFootballService.getScontriDirettiStorico(team1, team2));
-}
+    // GET http://localhost:8080/api/apifootball/headtohead?team1=489&team2=505
+    @GetMapping("/headtohead")
+    public ResponseEntity<JsonNode> getScontriDirettiStorico(
+            @RequestParam int team1,
+            @RequestParam int team2) {
+        return ResponseEntity.ok(apiFootballService.getScontriDirettiStorico(team1, team2));
+    }
 
-// GET http://localhost:8080/api/apifootball/predictions/1563286
-@GetMapping("/predictions/{fixtureId}")
-public ResponseEntity<JsonNode> getPrevisioneAlgoritmo(@PathVariable int fixtureId) {
-    return ResponseEntity.ok(apiFootballService.getPrevisioneAlgoritmo(fixtureId));
-}
+    // GET http://localhost:8080/api/apifootball/predictions/1563286
+    @GetMapping("/predictions/{fixtureId}")
+    public ResponseEntity<JsonNode> getPrevisioneAlgoritmo(@PathVariable int fixtureId) {
+        return ResponseEntity.ok(apiFootballService.getPrevisioneAlgoritmo(fixtureId));
+    }
 }

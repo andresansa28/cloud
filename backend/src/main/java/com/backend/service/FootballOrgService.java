@@ -58,96 +58,106 @@ public class FootballOrgService {
                 .body(JsonNode.class);
     }
 
-    public JsonNode getClassificaCompetizione(String codeCompetizione){
+    public JsonNode getClassificaCompetizione(String codeCompetizione) {
         return restClient.get()
-        .uri(uriBuilder -> uriBuilder
+                .uri(uriBuilder -> uriBuilder
                         .path("/competitions")
-                        .pathSegment(codeCompetizione,"standings")
+                        .pathSegment(codeCompetizione, "standings")
                         .build())
-        .retrieve()
-        .onStatus(HttpStatusCode::isError, (request, response) -> {
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, (request, response) -> {
                     throw new ErroreApiEsterna("L'API esterna ha risposto con errore HTTP " + response.getStatusCode());
                 })
                 .body(JsonNode.class);
     }
 
-    public JsonNode getAllCompetizioni(){
+    public JsonNode getAllCompetizioni() {
         return restClient.get()
-        .uri(uriBuilder -> uriBuilder
+                .uri(uriBuilder -> uriBuilder
                         .path("/competitions")
                         .build())
-        .retrieve()
-        .onStatus(HttpStatusCode::isError, (request, response) -> {
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, (request, response) -> {
                     throw new ErroreApiEsterna("L'API esterna ha risposto con errore HTTP " + response.getStatusCode());
                 })
                 .body(JsonNode.class);
     }
 
-    public JsonNode getSquadraById(String id){
-       
+    public JsonNode getSquadraById(String id) {
+
         return restClient.get()
-        .uri(uriBuilder -> uriBuilder
+                .uri(uriBuilder -> uriBuilder
                         .path("/competitions")
                         .pathSegment(id)
                         .build())
-        .retrieve()
-        .onStatus(HttpStatusCode::isError, (request, response) -> {
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, (request, response) -> {
                     throw new ErroreApiEsterna("L'API esterna ha risposto con errore HTTP " + response.getStatusCode());
                 })
                 .body(JsonNode.class);
     }
 
-    //Recupera classifica marcatori, assist e rigori della competizione corrente
-@Cacheable(value = "marcatoriCompetizione", key = "{#code, #limit}")
-public JsonNode getMarcatoriCompetizione(String code, int limit) {
-    return restClient.get()
-            .uri(uriBuilder -> uriBuilder
-                    .path("/competitions/{code}/scorers")
-                    .queryParam("limit", limit)
-                    .build(code))
-            .retrieve()
-            .onStatus(HttpStatusCode::isError, (request, response) -> {
-                throw new ErroreApiEsterna("football-data.org errore HTTP " + response.getStatusCode());
-            })
-            .body(JsonNode.class);
-}
+    // Recupera classifica marcatori, assist e rigori della competizione corrente
+    @Cacheable(value = "marcatoriCompetizione", key = "{#code, #limit}")
+    public JsonNode getMarcatoriCompetizione(String code, int limit) {
+        return restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/competitions/{code}/scorers")
+                        .queryParam("limit", limit)
+                        .build(code))
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, (request, response) -> {
+                    throw new ErroreApiEsterna("football-data.org errore HTTP " + response.getStatusCode());
+                })
+                .body(JsonNode.class);
+    }
 
-//Recupera le partite della competizione (es. status=FINISHED) per calcolare metriche e trend per giornata, competizione corrente
-@Cacheable(value = "partiteCompetizione", key = "{#code, #status}")
-public JsonNode getPartiteCompetizione(String code, String status) {
-    return restClient.get()
-            .uri(uriBuilder -> uriBuilder
-                    .path("/competitions/{code}/matches")
-                    .queryParamIfPresent("status", java.util.Optional.ofNullable(status).filter(s -> !s.isBlank()))
-                    .build(code))
-            .retrieve()
-            .onStatus(HttpStatusCode::isError, (request, response) -> {
-                throw new ErroreApiEsterna("football-data.org errore HTTP " + response.getStatusCode());
-            })
-            .body(JsonNode.class);
-}
-//Anagrafica club, allenatore, competizioni attive e rosa attuale
-@Cacheable(value = "dettaglioSquadraCorrente", key = "#teamId")
-public JsonNode getDettaglioSquadra(int teamId) {
-    return restClient.get()
-            .uri("/teams/{id}", teamId)
-            .retrieve()
-            .onStatus(HttpStatusCode::isError, (request, response) -> {
-                throw new ErroreApiEsterna("football-data.org errore HTTP " + response.getStatusCode());
-            })
-            .body(JsonNode.class);
-}
+    // Recupera le partite della competizione (es. status=FINISHED) per calcolare
+    // metriche e trend per giornata, competizione corrente
+    @Cacheable(value = "partiteCompetizione", key = "{#code, #status}")
+    public JsonNode getPartiteCompetizione(String code, String status) {
+        return restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/competitions/{code}/matches")
+                        .queryParamIfPresent("status", java.util.Optional.ofNullable(status).filter(s -> !s.isBlank()))
+                        .build(code))
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, (request, response) -> {
+                    throw new ErroreApiEsterna("football-data.org errore HTTP " + response.getStatusCode());
+                })
+                .body(JsonNode.class);
+    }
 
-//Tutte le partite della squadra nella stagione corrente (disputate e future)
-@Cacheable(value = "partiteSquadraCorrente", key = "#teamId")
-public JsonNode getPartiteSquadra(int teamId) {
-    return restClient.get()
-            .uri("/teams/{id}/matches", teamId)
-            .retrieve()
-            .onStatus(HttpStatusCode::isError, (request, response) -> {
-                throw new ErroreApiEsterna("football-data.org errore HTTP " + response.getStatusCode());
-            })
-            .body(JsonNode.class);
-}
+    // Anagrafica club, allenatore, competizioni attive e rosa attuale
+    @Cacheable(value = "dettaglioSquadraCorrente", key = "#teamId")
+    public JsonNode getDettaglioSquadra(int teamId) {
+        return restClient.get()
+                .uri("/teams/{id}", teamId)
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, (request, response) -> {
+                    throw new ErroreApiEsterna("football-data.org errore HTTP " + response.getStatusCode());
+                })
+                .body(JsonNode.class);
+    }
+
+    // Tutte le partite della squadra nella stagione corrente (disputate e future)
+    @Cacheable(value = "partiteSquadraCorrente", key = "#teamId")
+    public JsonNode getPartiteSquadra(int teamId) {
+        return restClient.get()
+                .uri("/teams/{id}/matches", teamId)
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, (request, response) -> {
+                    throw new ErroreApiEsterna("football-data.org errore HTTP " + response.getStatusCode());
+                })
+                .body(JsonNode.class);
+    }
+
+//non posso recuperare i dati dei giocatori della stagione corrente perchè ci sono i limti in entrambe le api
+//     curl -X GET "https://api.football-data.org/v4/persons/150634/matches?status=FINISHED" \
+//   -H "X-Auth-Token: 05b6541521074e0e83f49918352ca1c6"
+// {"filters":{"limit":15,"offset":0,"competitions":"DJL,ELC,FLC","permission":"TIER_ONE","status":["FINISHED"]},"resultSet":{"count":0},
+// "aggregations":"As this a CPU intensive operation, this is only available for paid subscriptions.","person":{"id":150634,"name":"Million Manhoef",
+// "firstName":"Million","lastName":"Manhoef","dateOfBirth":"2002-01-03","nationality":"Netherlands","section":"Offence","position":null,
+// "shirtNumber":null,"lastUpdated":"2026-07-15T09:33:21Z"},"matches":[]}%
 
 }
