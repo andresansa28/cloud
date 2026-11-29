@@ -97,7 +97,7 @@ public class FootballOrgService {
                 .body(JsonNode.class);
     }
 
-    // 1. Recupera classifica marcatori, assist e rigori della competizione
+    //Recupera classifica marcatori, assist e rigori della competizione corrente
 @Cacheable(value = "marcatoriCompetizione", key = "{#code, #limit}")
 public JsonNode getMarcatoriCompetizione(String code, int limit) {
     return restClient.get()
@@ -112,7 +112,7 @@ public JsonNode getMarcatoriCompetizione(String code, int limit) {
             .body(JsonNode.class);
 }
 
-// 2. Recupera le partite della competizione (es. status=FINISHED) per calcolare metriche e trend per giornata
+//Recupera le partite della competizione (es. status=FINISHED) per calcolare metriche e trend per giornata, competizione corrente
 @Cacheable(value = "partiteCompetizione", key = "{#code, #status}")
 public JsonNode getPartiteCompetizione(String code, String status) {
     return restClient.get()
@@ -126,7 +126,7 @@ public JsonNode getPartiteCompetizione(String code, String status) {
             })
             .body(JsonNode.class);
 }
-// 1. Anagrafica club, allenatore, competizioni attive e rosa attuale
+//Anagrafica club, allenatore, competizioni attive e rosa attuale
 @Cacheable(value = "dettaglioSquadraCorrente", key = "#teamId")
 public JsonNode getDettaglioSquadra(int teamId) {
     return restClient.get()
@@ -138,7 +138,7 @@ public JsonNode getDettaglioSquadra(int teamId) {
             .body(JsonNode.class);
 }
 
-// 2. Tutte le partite della squadra nella stagione corrente (disputate e future)
+//Tutte le partite della squadra nella stagione corrente (disputate e future)
 @Cacheable(value = "partiteSquadraCorrente", key = "#teamId")
 public JsonNode getPartiteSquadra(int teamId) {
     return restClient.get()

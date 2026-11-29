@@ -24,7 +24,7 @@ public class ApiFootballService {
                 .build();
     }
 
-    // Converte qualsiasi data ("dd/MM/yyyy", "yyyy-MM-dd" o null) nel formato ISO "yyyy-MM-dd"
+    //Converte qualsiasi data ("dd/MM/yyyy", "yyyy-MM-dd" o null) nel formato ISO "yyyy-MM-dd"
     public String normalizzaDataIso(String date) {
         DateTimeFormatter inputFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
         DateTimeFormatter outputFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
@@ -39,7 +39,7 @@ public class ApiFootballService {
         return parsed.format(outputFormatter);
     }
 
-    // 1. Recupera tutte le partite di una data ISO e le salva in cache
+    // Recupera tutte le partite di una data ISO e le salva in cache
     @Cacheable(value = "partiteOggiApiFootball", key = "#dataIso")
     public JsonNode fetchFixturesByIsoDate(String dataIso) {
         return restClient.get()
@@ -55,7 +55,7 @@ public class ApiFootballService {
                 .body(JsonNode.class);
     }
 
-    // 2. Recupera dettaglio completo del match (risultato, eventi, formazioni, statistiche) e salva in cache
+    //Recupera dettaglio completo del match (risultato, eventi, formazioni, statistiche) e salva in cache
     @Cacheable(value = "apiFootballLineups", key = "#id")
     public JsonNode getFormazionePartita(int id) {
         return restClient.get()
@@ -79,7 +79,7 @@ public class ApiFootballService {
         }
     }
 
-    // 1. Statistiche stagionali squadra (2022-2024 su piano free)
+    //Statistiche stagionali squadra (2022-2024 su piano free)
 @Cacheable(value = "statisticheSquadra", key = "{#leagueId, #seasonId, #teamId}")
 public JsonNode getStatisticheSquadra(int leagueId, int seasonId, int teamId) {
     return restClient.get()
@@ -96,7 +96,7 @@ public JsonNode getStatisticheSquadra(int leagueId, int seasonId, int teamId) {
             .body(JsonNode.class);
 }
 
-// 2. Statistiche singoli calciatori in una stagione
+// Statistiche singoli calciatori in una stagione (storico)
 @Cacheable(value = "statisticheCalciatori", key = "{#leagueId, #seasonId, #teamId, #page}")
 public JsonNode getStatisticheCalciatore(int leagueId, int seasonId, int teamId, int page) {
     return restClient.get()
@@ -114,7 +114,7 @@ public JsonNode getStatisticheCalciatore(int leagueId, int seasonId, int teamId,
             .body(JsonNode.class);
 }
 
-// 3. Classifiche storiche (2022-2024 su piano free)
+//Classifiche storiche (2022-2024 su piano free)
 @Cacheable(value = "classificheStorico", key = "{#leagueId, #seasonId}")
 public JsonNode getClassificheStorico(int leagueId, int seasonId) {
     return restClient.get()
@@ -130,7 +130,7 @@ public JsonNode getClassificheStorico(int leagueId, int seasonId) {
             .body(JsonNode.class);
 }
 
-// 4. Scontri diretti storici (path corretto: /fixtures/headtohead)
+//Scontri diretti storici
 @Cacheable(value = "scontriDirettiStorico", key = "{#teamUno, #teamDue}")
 public JsonNode getScontriDirettiStorico(int teamUno, int teamDue) {
     return restClient.get()
@@ -145,7 +145,7 @@ public JsonNode getScontriDirettiStorico(int teamUno, int teamDue) {
             .body(JsonNode.class);
 }
 
-// 5. Previsioni algoritmiche (richiede fixtureId, non teamId)
+//Previsioni algoritmiche (richiede fixtureId, non teamId) da utilizzare poi per previsione ai eventualmente
 @Cacheable(value = "previsioniAlgoritmo", key = "#fixtureId")
 public JsonNode getPrevisioneAlgoritmo(int fixtureId) {
     return restClient.get()

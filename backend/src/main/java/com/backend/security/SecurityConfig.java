@@ -28,22 +28,18 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         return http
-                // 1. Disabilita CSRF per permettere chiamate POST (come login e register) via fetch/axios
                 .csrf(csrf -> csrf.disable())
-                
-                // 2. Abilita CORS per permettere a Vue di comunicare con Spring Boot
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                
-                // 3. Regole di autorizzazione rotte — TEMPORANEAMENTE APERTO (nessuna autenticazione richiesta)
+
                 .authorizeHttpRequests(auth -> auth
                         .anyRequest().permitAll()
                         // .requestMatchers("/api/auth/register", "/api/auth/login", "/api/test/**").permitAll()
                         // .anyRequest().authenticated()
                 )
                 
-                // 4. Configura il login per Vue.js (Risposte JSON invece di Redirect HTML)
+
                 .formLogin(form -> form
-                        .loginProcessingUrl("/api/auth/login") // L'endpoint a cui Vue farà la POST
+                        .loginProcessingUrl("/api/auth/login")
                         .successHandler((request, response, authentication) -> {
                             response.setStatus(200);
                             response.setContentType("application/json");
@@ -57,7 +53,6 @@ public class SecurityConfig {
                         .permitAll()
                 )
                 
-                // 5. Configura il logout per Vue.js
                 .logout(logout -> logout
                         .logoutUrl("/api/auth/logout")
                         .logoutSuccessHandler((request, response, authentication) -> {
@@ -76,15 +71,12 @@ public class SecurityConfig {
         return provider;
     }
 
-    // Configurazione CORS globale per Spring Security
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        // Sostituisci con la porta esatta in cui gira il tuo frontend Vue.js
         configuration.setAllowedOrigins(List.of("http://localhost:5173")); 
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
-        // Fondamentale: permette al browser di salvare e inviare i cookie di sessione generati da Spring
         configuration.setAllowCredentials(true); 
         
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
