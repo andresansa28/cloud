@@ -47,12 +47,17 @@ onMounted(async () => {
 
   if (resH2H.status === 'fulfilled') {
     scontriDiretti.value = resH2H.value.data.response ?? []
+    ordinaScontri(scontriDiretti.value);
   } else {
     erroreH2H.value = 'Impossibile caricare gli scontri diretti storici.'
   }
 
   caricamento.value = false
 })
+
+function ordinaScontri(scontriDiretti:ApiFootballMatch[]){
+  scontriDiretti.sort((p1,p2) => new Date(p1.fixture.date).getTime() - new Date(p2.fixture.date).getTime());
+}
 
 const parsePercentuale = (val: string): number =>
   parseInt(val.replace('%', ''), 10) || 0
