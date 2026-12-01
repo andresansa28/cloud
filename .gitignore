@@ -1,7 +1,8 @@
 
 .env
 *.local
-
+chiave_gemini
+token-apifootball
 
 backend/target/
 backend/build/
