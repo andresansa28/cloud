@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ApiFootballEvent } from '../../types/ApiFootball'
+import type { ApiFootballEvent } from '../../../../shared/types/ApiFootball'
 
 const props = defineProps<{
   events: ApiFootballEvent[]

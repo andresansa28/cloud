@@ -11,7 +11,7 @@ import {
   Tooltip,
   Legend
 } from 'chart.js'
-import type { ApiFootballPlayerResponse } from '../../types/ApiFootball'
+import type { ApiFootballPlayerResponse } from '../../../shared/types/ApiFootball'
 
 ChartJS.register(RadialLinearScale, PointElement, LineElement, Filler, Tooltip, Legend)
 

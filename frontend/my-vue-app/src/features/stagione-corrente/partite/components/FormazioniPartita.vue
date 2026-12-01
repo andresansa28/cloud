@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ApiFootballLineup } from '../../types/ApiFootball'
+import type { ApiFootballLineup } from '../../../../shared/types/ApiFootball'
 
 defineProps<{
   formazioni: ApiFootballLineup[]

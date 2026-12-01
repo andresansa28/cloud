@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import axios from 'axios'
 import { computed, ref, watch } from 'vue'
-import type { ApiFootballStandingRow, ApiFootballStandingTeam } from '../types/ApiFootball'
-import StatisticheSquadra from '../components/storico/StatisticheSquadra.vue'
-import PrestazioniCalciatori from '../components/storico/PrestazioniCalciatori.vue'
+import type { ApiFootballStandingRow, ApiFootballStandingTeam } from '../../shared/types/ApiFootball'
+import StatisticheSquadra from './components/StatisticheSquadra.vue'
+import PrestazioniCalciatori from './components/PrestazioniCalciatori.vue'
 
 const CAMPIONATI = [
   { title: 'Serie A', value: 135 },

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import axios from 'axios'
 import { computed, onMounted, ref } from 'vue'
-import type { Competizione } from '../types/Competizione'
+import type { Competizione } from '../../../shared/types/Competizione'
 
 const COMPETIZIONI_PREDEFINITE: Competizione[] = [
   { id: 2019, name: 'Serie A', code: 'SA', type: 'LEAGUE', emblem: '', area: { id: 2114, name: 'Italy', code: 'ITA', flag: '' } },

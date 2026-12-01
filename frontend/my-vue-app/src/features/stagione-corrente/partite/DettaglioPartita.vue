@@ -2,12 +2,12 @@
 import axios from 'axios'
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import type { ApiFootballMatch } from '../types/ApiFootball'
-import CronacaPartita from './dettaglioPartita/CronacaPartita.vue'
-import FormazioniPartita from './dettaglioPartita/FormazioniPartita.vue'
-import StatistichePartita from './dettaglioPartita/StatistichePartita.vue'
-import PrevisioniH2H from './dettaglioPartita/PrevisioniH2H.vue'
-import TabellonePartita from './dettaglioPartita/TabellonePartita.vue'
+import type { ApiFootballMatch } from '../../../shared/types/ApiFootball'
+import CronacaPartita from './components/CronacaPartita.vue'
+import FormazioniPartita from './components/FormazioniPartita.vue'
+import StatistichePartita from './components/StatistichePartita.vue'
+import PrevisioniH2H from './components/PrevisioniH2H.vue'
+import TabellonePartita from './components/TabellonePartita.vue'
 
 const route = useRoute()
 const router = useRouter()

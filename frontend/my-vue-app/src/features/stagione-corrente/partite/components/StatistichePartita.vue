@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { ApiFootballTeamStatistics } from '../../types/ApiFootball'
+import type { ApiFootballTeamStatistics } from '../../../../shared/types/ApiFootball'
 
 const props = defineProps<{
   statistics: ApiFootballTeamStatistics[]

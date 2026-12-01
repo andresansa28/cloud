@@ -2,17 +2,17 @@
 import axios from 'axios'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import type { Competizione } from '../types/Competizione'
-import type { RigaClassifica } from '../types/RigaClassifica'
+import type { Competizione } from '../../../shared/types/Competizione'
+import type { RigaClassifica } from '../../../shared/types/RigaClassifica'
 import type {
   FootballDataMatchesResponse,
   FootballDataScorersResponse,
   FootballDataStandingsResponse,
   FootballDataMatch,
   FootballDataScorer
-} from '../types/FootballData'
-import MarcatoriCompetizione from './dettaglioCompetizione/MarcatoriCompetizione.vue'
-import StatisticheCompetizione from './dettaglioCompetizione/StatisticheCompetizione.vue'
+} from '../../../shared/types/FootballData'
+import MarcatoriCompetizione from './components/MarcatoriCompetizione.vue'
+import StatisticheCompetizione from './components/StatisticheCompetizione.vue'
 
 
 const route = useRoute()

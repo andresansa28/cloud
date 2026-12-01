@@ -15,8 +15,8 @@ import {
   Tooltip
 } from 'chart.js'
 import type { ChartData, ChartOptions } from 'chart.js'
-import type { RigaClassifica } from '../../types/RigaClassifica'
-import type { FootballDataMatch } from '../../types/FootballData'
+import type { RigaClassifica } from '../../../../shared/types/RigaClassifica'
+import type { FootballDataMatch } from '../../../../shared/types/FootballData'
 
 ChartJS.register(
   CategoryScale,

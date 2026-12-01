@@ -11,7 +11,7 @@ import {
   Tooltip,
   Legend
 } from 'chart.js'
-import type { ApiFootballTeamSeasonStats } from '../../types/ApiFootball'
+import type { ApiFootballTeamSeasonStats } from '../../../shared/types/ApiFootball'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend)
 

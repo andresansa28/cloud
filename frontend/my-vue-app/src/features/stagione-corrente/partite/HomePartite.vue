@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import axios from 'axios'
 import { computed, onMounted, ref } from 'vue'
-import type { ApiFootballLeague, ApiFootballMatch } from '../types/ApiFootball'
+import type { ApiFootballLeague, ApiFootballMatch } from '../../../shared/types/ApiFootball'
 
 interface GruppoCompetizione {
   league: ApiFootballLeague

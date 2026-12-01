@@ -19,7 +19,7 @@ import type {
   FootballDataTeamDetails,
   FootballDataTeamMatch,
   FootballDataTeamMatchesResponse
-} from '../types/FootballData'
+} from '../../../shared/types/FootballData'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend)
 

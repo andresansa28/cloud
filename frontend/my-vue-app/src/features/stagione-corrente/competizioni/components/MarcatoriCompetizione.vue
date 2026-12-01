@@ -15,7 +15,7 @@ import {
   Tooltip
 } from 'chart.js'
 import type { ChartData, ChartOptions } from 'chart.js'
-import type { FootballDataScorer } from '../../types/FootballData'
+import type { FootballDataScorer } from '../../../../shared/types/FootballData'
 
 ChartJS.register(
   CategoryScale,

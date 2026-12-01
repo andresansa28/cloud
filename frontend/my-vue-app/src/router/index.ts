@@ -1,13 +1,13 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import LoginForm from '../components/LoginForm.vue'
-import RegisterForm from '../components/RegisterForm.vue'
-import UtentiProva from '../components/UtentiProva.vue'
-import HomePartite from '../components/HomePartite.vue'
-import ListaCampionati from '../components/ListaCampionati.vue'
-import DettaglioCompetizione from '../components/DettaglioCompetizione.vue'
-import DettaglioPartita from '../components/DettaglioPartita.vue'
-import StoricoStatistiche from '../views/StoricoStatistiche.vue'
-import DettaglioSquadra from '../views/DettaglioSquadra.vue'
+import LoginForm from '../features/auth/LoginForm.vue'
+import RegisterForm from '../features/auth/RegisterForm.vue'
+import UtentiProva from '../features/auth/UtentiProva.vue'
+import HomePartite from '../features/stagione-corrente/partite/HomePartite.vue'
+import ListaCampionati from '../features/stagione-corrente/competizioni/ListaCampionati.vue'
+import DettaglioCompetizione from '../features/stagione-corrente/competizioni/DettaglioCompetizione.vue'
+import DettaglioPartita from '../features/stagione-corrente/partite/DettaglioPartita.vue'
+import StoricoStatistiche from '../features/storico/StoricoStatistiche.vue'
+import DettaglioSquadra from '../features/stagione-corrente/squadre/DettaglioSquadra.vue'
 
 
 const router = createRouter({

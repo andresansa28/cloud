@@ -15,7 +15,7 @@ import type {
   ApiFootballComparison,
   ApiFootballMatch,
   ApiFootballPredictionResponse
-} from '../../types/ApiFootball'
+} from '../../../../shared/types/ApiFootball'
 
 ChartJS.register(RadialLinearScale, PointElement, LineElement, Filler, Tooltip, Legend)
 
