@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import axios from 'axios'
 import { computed, ref, watch } from 'vue'
-import type { ApiFootballStandingRow, ApiFootballStandingTeam } from '../../shared/types/ApiFootball'
+import type { ApiFootballStandingRow } from '../../shared/types/ApiFootball'
+import type { RigaClassificaUnificata } from '../../shared/types/RigaClassificaUnificata.ts' 
+import Classifica from '../../shared/components/Classifica.vue'
 import StatisticheSquadra from './components/StatisticheSquadra.vue'
 import PrestazioniCalciatori from './components/PrestazioniCalciatori.vue'
 
@@ -29,6 +31,24 @@ const errore = ref<string | null>(null)
 const idSquadraSelezionata = ref<number | null>(null)
 const tabAnalisi = ref('statistiche')
 
+const classificaUnificata = computed<RigaClassificaUnificata[]>(() =>
+  classifica.value.map((r) => ({
+    posizione: r.rank,
+    squadraId: r.team.id,
+    squadraNome: r.team.name,
+    squadraLogo: r.team.logo,
+    partiteGiocate: r.all.played,
+    vittorie: r.all.win,
+    pareggi: r.all.draw,
+    sconfitte: r.all.lose,
+    golFatti: r.all.goals.for,
+    golSubiti: r.all.goals.against,
+    differenzaReti: r.goalsDiff,
+    punti: r.points,
+    forma: r.form
+  }))
+)
+
 const squadraSelezionata = computed(() => {
   if (!idSquadraSelezionata.value) return null
   return classifica.value.find(r => r.team.id === idSquadraSelezionata.value)?.team ?? null
@@ -54,30 +74,14 @@ async function caricaClassifica() {
 
 watch([campionatoSelezionato, stagioneSelezionata], () => caricaClassifica(), { immediate: true })
 
-function selezionaSquadra(team: ApiFootballStandingTeam) {
-  idSquadraSelezionata.value = team.id
+function onSelectSquadra(riga: RigaClassificaUnificata) {
+  idSquadraSelezionata.value = riga.squadraId
   tabAnalisi.value = 'statistiche'
 }
 
 const opzioniSquadre = computed(() =>
   classifica.value.map(r => ({ title: r.team.name, value: r.team.id }))
 )
-
-const getColorePosizione = (posizione: number, totale: number) => {
-  if (posizione === 1) return 'amber-darken-2'
-  if (posizione <= 4) return 'primary'
-  if (posizione > totale - 3) return 'error'
-  return undefined
-}
-
-const getChipForma = (lettera: string) => {
-  switch (lettera) {
-    case 'W': return { label: 'V', color: 'success' }
-    case 'D': return { label: 'N', color: 'grey' }
-    case 'L': return { label: 'P', color: 'error' }
-    default: return { label: lettera, color: 'grey' }
-  }
-}
 
 const nomeCampionato = computed(() =>
   CAMPIONATI.find(c => c.value === campionatoSelezionato.value)?.title ?? ''
@@ -88,7 +92,7 @@ const nomeCampionato = computed(() =>
   <v-container class="py-6" style="max-width: 1200px;">
     <!-- Intestazione -->
     <div class="mb-6">
-      <h1 class="text-h4 font-weight-bold">Storico & Stats</h1>
+      <h1 class="text-h4 font-weight-bold">Storico &amp; Stats</h1>
       <p class="text-body-2 text-medium-emphasis">
         Analisi storica delle stagioni 2022–2024: classifiche, statistiche squadra e prestazioni calciatori
       </p>
@@ -167,116 +171,15 @@ const nomeCampionato = computed(() =>
         </v-col>
       </v-row>
 
-      <!-- Tabella Classifica Storica -->
-      <v-card variant="flat" border rounded="lg" class="mb-6 overflow-hidden">
-        <div class="d-flex align-center justify-space-between pa-4 pb-0 mb-6">
-          <div class="text-overline text-primary font-weight-bold">
-            Classifica {{ nomeCampionato }} — Stagione {{ stagioneSelezionata }}/{{ stagioneSelezionata + 1 }}
-          </div>
-          <v-chip color="primary" variant="tonal" size="small">
-            {{ classifica.length }} squadre
-          </v-chip>
-        </div>
-
-        <v-table hover density="comfortable">
-          <thead>
-            <tr class="bg-grey-lighten-4">
-              <th class="text-center font-weight-bold" style="width: 60px;">#</th>
-              <th class="text-left font-weight-bold">Squadra</th>
-              <th class="text-center font-weight-bold" title="Partite Giocate">PG</th>
-              <th class="text-center font-weight-bold text-success" title="Vittorie">V</th>
-              <th class="text-center font-weight-bold text-medium-emphasis" title="Pareggi">N</th>
-              <th class="text-center font-weight-bold text-error" title="Sconfitte">P</th>
-              <th class="text-center font-weight-bold d-none d-sm-table-cell" title="Gol Fatti">GF</th>
-              <th class="text-center font-weight-bold d-none d-sm-table-cell" title="Gol Subiti">GS</th>
-              <th class="text-center font-weight-bold d-none d-md-table-cell" title="Differenza Reti">DR</th>
-              <th class="text-center font-weight-bold text-primary" style="width: 75px;">PT</th>
-              <th class="text-center font-weight-bold d-none d-lg-table-cell">Forma</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="riga in classifica"
-              :key="riga.team.id"
-              @click="selezionaSquadra(riga.team)"
-              style="cursor: pointer;"
-              :class="{ 'bg-blue-lighten-5': idSquadraSelezionata === riga.team.id }"
-            >
-              <td class="text-center">
-                <v-chip
-                  size="x-small"
-                  :color="getColorePosizione(riga.rank, classifica.length)"
-                  :variant="getColorePosizione(riga.rank, classifica.length) ? 'flat' : 'text'"
-                  class="font-weight-bold"
-                >
-                  {{ riga.rank }}
-                </v-chip>
-              </td>
-              <td>
-                <div class="d-flex align-center py-2">
-                  <v-avatar size="28" rounded="0" class="mr-3 bg-transparent">
-                    <v-img :src="riga.team.logo" :alt="riga.team.name">
-                      <template #error>
-                        <v-icon icon="mdi-shield-outline" size="22" color="grey" />
-                      </template>
-                    </v-img>
-                  </v-avatar>
-                  <span class="font-weight-medium text-body-1">
-                    {{ riga.team.name }}
-                  </span>
-                </div>
-              </td>
-              <td class="text-center">{{ riga.all.played }}</td>
-              <td class="text-center">{{ riga.all.win }}</td>
-              <td class="text-center">{{ riga.all.draw }}</td>
-              <td class="text-center">{{ riga.all.lose }}</td>
-              <td class="text-center d-none d-sm-table-cell text-medium-emphasis">
-                {{ riga.all.goals.for }}
-              </td>
-              <td class="text-center d-none d-sm-table-cell text-medium-emphasis">
-                {{ riga.all.goals.against }}
-              </td>
-              <td class="text-center d-none d-md-table-cell font-weight-medium">
-                {{ riga.goalsDiff > 0 ? `+${riga.goalsDiff}` : riga.goalsDiff }}
-              </td>
-              <td class="text-center">
-                <span class="text-body-1 font-weight-bold text-primary">{{ riga.points }}</span>
-              </td>
-              <td class="text-center d-none d-lg-table-cell">
-                <div v-if="riga.form" class="d-flex justify-center ga-1">
-                  <v-chip
-                    v-for="(lettera, idx) in riga.form.split('')"
-                    :key="idx"
-                    size="x-small"
-                    :color="getChipForma(lettera).color"
-                    variant="flat"
-                    class="font-weight-bold"
-                    style="min-width: 22px;"
-                  >
-                    {{ getChipForma(lettera).label }}
-                  </v-chip>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </v-table>
-      </v-card>
-
-      <!-- Legenda -->
-      <div class="d-flex align-center flex-wrap ga-4 mb-6 text-caption text-medium-emphasis">
-        <div class="d-flex align-center">
-          <v-icon icon="mdi-circle" color="amber-darken-2" size="10" class="mr-1" />
-          1° Posto
-        </div>
-        <div class="d-flex align-center">
-          <v-icon icon="mdi-circle" color="primary" size="10" class="mr-1" />
-          Zona Coppe / Playoff
-        </div>
-        <div class="d-flex align-center">
-          <v-icon icon="mdi-circle" color="error" size="10" class="mr-1" />
-          Zona Retrocessione
-        </div>
-      </div>
+      <!-- Tabella Classifica Storica condivisa -->
+      <Classifica
+        class="mb-6"
+        :righe="classificaUnificata"
+        :selected-team-id="idSquadraSelezionata"
+        :titolo="`Classifica ${nomeCampionato} — Stagione ${stagioneSelezionata}/${stagioneSelezionata + 1}`"
+        mostra-conteggio
+        @select-team="onSelectSquadra"
+      />
 
       <!-- PANNELLO ANALISI SQUADRA SELEZIONATA -->
       <template v-if="squadraSelezionata">
@@ -298,7 +201,7 @@ const nomeCampionato = computed(() =>
           <!-- Sub-tabs Analisi -->
           <v-tabs v-model="tabAnalisi" color="primary" class="mb-4">
             <v-tab value="statistiche" prepend-icon="mdi-chart-bar">
-              Statistiche & Grafici
+              Statistiche &amp; Grafici
             </v-tab>
             <v-tab value="calciatori" prepend-icon="mdi-account-group">
               Prestazioni Calciatori

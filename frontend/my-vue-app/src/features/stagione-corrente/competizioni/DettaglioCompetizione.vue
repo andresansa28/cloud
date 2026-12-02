@@ -2,8 +2,10 @@
 import axios from 'axios'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import Classifica from '../../../shared/components/Classifica.vue'
 import type { Competizione } from '../../../shared/types/Competizione'
 import type { RigaClassifica } from '../../../shared/types/RigaClassifica'
+import type { RigaClassificaUnificata } from '../../../shared/types/RigaClassificaUnificata.ts' 
 import type {
   FootballDataMatchesResponse,
   FootballDataScorersResponse,
@@ -11,9 +13,9 @@ import type {
   FootballDataMatch,
   FootballDataScorer
 } from '../../../shared/types/FootballData'
+
 import MarcatoriCompetizione from './components/MarcatoriCompetizione.vue'
 import StatisticheCompetizione from './components/StatisticheCompetizione.vue'
-
 
 const route = useRoute()
 const router = useRouter()
@@ -37,8 +39,27 @@ const partiteCaricate = ref(false)
 const tipiClassificaDisponibili = computed(() =>
   (['TOTAL', 'HOME', 'AWAY'] as const).filter((type) => classifiche.value[type]?.length)
 )
+
 const classificaVisibile = computed(
   () => classifiche.value[tipoClassifica.value] ?? classifica.value
+)
+
+const classificaUnificata = computed<RigaClassificaUnificata[]>(() =>
+  classificaVisibile.value.map((r) => ({
+    posizione: r.position,
+    squadraId: r.team.id,
+    squadraNome: r.team.shortName || r.team.name,
+    squadraLogo: r.team.crest,
+    partiteGiocate: r.playedGames,
+    vittorie: r.won,
+    pareggi: r.draw,
+    sconfitte: r.lost,
+    golFatti: r.goalsFor,
+    golSubiti: r.goalsAgainst,
+    differenzaReti: r.goalDifference,
+    punti: r.points,
+    forma: r.form
+  }))
 )
 
 const apriSquadra = (teamId: number) => {
@@ -114,14 +135,6 @@ watch(tabAttivo, async (tab) => {
     }
   }
 })
-
-// Colora il badge della posizione (prime 4 in evidenza, ultime 3 zona retrocessione)
-const getColorePosizione = (posizione: number, totaleSquadre: number) => {
-  if (posizione === 1) return 'amber-darken-2'
-  if (posizione <= 4) return 'primary'
-  if (posizione > totaleSquadre - 3) return 'error'
-  return undefined
-}
 </script>
 
 <template>
@@ -226,111 +239,14 @@ const getColorePosizione = (posizione: number, totaleSquadre: number) => {
               <v-btn v-if="classifiche.AWAY?.length" value="AWAY">Trasferta</v-btn>
             </v-btn-toggle>
           </div>
-          <!-- Tabella Classifica -->
-          <v-card variant="flat" border rounded="lg" class="overflow-hidden">
-            <v-table hover density="comfortable">
-              <thead>
-                <tr class="bg-grey-lighten-4">
-                  <th class="text-center font-weight-bold" style="width: 60px;">#</th>
-                  <th class="text-left font-weight-bold">Squadra</th>
-                  <th class="text-center font-weight-bold" title="Partite Giocate">PG</th>
-                  <th class="text-center font-weight-bold text-success" title="Vittorie">V</th>
-                  <th class="text-center font-weight-bold text-medium-emphasis" title="Pareggi">N</th>
-                  <th class="text-center font-weight-bold text-error" title="Sconfitte">P</th>
-                  <th class="text-center font-weight-bold d-none d-sm-table-cell" title="Gol Fatti">GF</th>
-                  <th class="text-center font-weight-bold d-none d-sm-table-cell" title="Gol Subiti">GS</th>
-                  <th class="text-center font-weight-bold d-none d-md-table-cell" title="Differenza Reti">DR</th>
-                  <th class="text-center font-weight-bold text-primary" style="width: 75px;">PT</th>
-                  <th class="text-center font-weight-bold d-none d-md-table-cell">Forma</th>
-                </tr>
-              </thead>
 
-              <tbody>
-                <tr
-                  v-for="riga in classificaVisibile"
-                  :key="riga.team.id"
-                  class="team-row"
-                  tabindex="0"
-                  role="link"
-                  :aria-label="`Apri i dati di ${riga.team.name}`"
-                  @click="apriSquadra(riga.team.id)"
-                  @keydown.enter="apriSquadra(riga.team.id)"
-                  @keydown.space.prevent="apriSquadra(riga.team.id)"
-                >
-                  <!-- Posizione -->
-                  <td class="text-center">
-                    <v-chip
-                      size="x-small"
-                      :color="getColorePosizione(riga.position, classificaVisibile.length)"
-                      :variant="getColorePosizione(riga.position, classificaVisibile.length) ? 'flat' : 'text'"
-                      class="font-weight-bold"
-                    >
-                      {{ riga.position }}
-                    </v-chip>
-                  </td>
-
-                  <!-- Logo e Nome Squadra -->
-                  <td>
-                    <div class="d-flex align-center py-2">
-                      <v-avatar size="28" rounded="0" class="mr-3 bg-transparent">
-                        <v-img :src="riga.team.crest" :alt="riga.team.name">
-                          <template #error>
-                            <v-icon icon="mdi-shield-outline" size="22" color="grey" />
-                          </template>
-                        </v-img>
-                      </v-avatar>
-                      <span class="font-weight-medium text-body-1">
-                        {{ riga.team.shortName || riga.team.name }}
-                      </span>
-                    </div>
-                  </td>
-
-                  <!-- Statistiche -->
-                  <td class="text-center">{{ riga.playedGames }}</td>
-                  <td class="text-center">{{ riga.won }}</td>
-                  <td class="text-center">{{ riga.draw }}</td>
-                  <td class="text-center">{{ riga.lost }}</td>
-                  <td class="text-center d-none d-sm-table-cell text-medium-emphasis">
-                    {{ riga.goalsFor }}
-                  </td>
-                  <td class="text-center d-none d-sm-table-cell text-medium-emphasis">
-                    {{ riga.goalsAgainst }}
-                  </td>
-                  <td class="text-center d-none d-md-table-cell font-weight-medium">
-                    {{ riga.goalDifference > 0 ? `+${riga.goalDifference}` : riga.goalDifference }}
-                  </td>
-
-                  <!-- Punti -->
-                  <td class="text-center">
-                    <span class="text-body-1 font-weight-bold text-primary">
-                      {{ riga.points }}
-                    </span>
-                  </td>
-                  <td class="text-center text-caption text-medium-emphasis">
-                    {{ riga.form || '—' }}
-                  </td>
-                </tr>
-              </tbody>
-            </v-table>
-          </v-card>
-
-          <!-- Legenda Colori -->
-          <div class="d-flex align-center flex-wrap ga-4 mt-4 text-caption text-medium-emphasis">
-            <div class="d-flex align-center">
-              <v-icon icon="mdi-circle" color="amber-darken-2" size="10" class="mr-1" />
-              1° Posto
-            </div>
-            <div class="d-flex align-center">
-              <v-icon icon="mdi-circle" color="primary" size="10" class="mr-1" />
-              Zona Coppe / Playoff
-            </div>
-            <div class="d-flex align-center">
-              <v-icon icon="mdi-circle" color="error" size="10" class="mr-1" />
-              Zona Retrocessione
-            </div>
-          </div>
+          <Classifica
+            :righe="classificaUnificata"
+            @select-team="(riga) => apriSquadra(riga.squadraId)"
+          />
         </v-window-item>
 
+        <!-- TAB 2: MARCATORI & ASSIST -->
         <v-window-item value="marcatori">
           <MarcatoriCompetizione
             :marcatori="marcatori"
@@ -352,15 +268,3 @@ const getColorePosizione = (posizione: number, totaleSquadre: number) => {
     </div>
   </v-container>
 </template>
-
-<style scoped>
-.team-row {
-  cursor: pointer;
-}
-
-.team-row:hover,
-.team-row:focus-visible {
-  background-color: rgba(var(--v-theme-primary), 0.08);
-  outline: none;
-}
-</style>
