@@ -27,7 +27,7 @@ public class DatiStoriciService {
 
     @Transactional
     public List<RigaClassificaDto> getClassificaStorica(int leagueId, int season) {
-        // 1. Controllo preventivo su MySQL
+        //se presente nel db, la restituisco subito e non viene utilizzata la chiamata api
         List<RigaClassificaStorica> classificaDb = rigaClassificaStoricaRepository
                 .findByLeagueIdAndSeasonOrderByPosizioneAsc(leagueId, season);
 
@@ -38,7 +38,7 @@ public class DatiStoriciService {
                     .toList();
         }
 
-        // 2. Recupero dall'API esterna (navigazione sicura con .path)
+        //recupero dati dall'api esterna se non presentei nel db
         JsonNode root = apiFootballService.getClassificheStorico(leagueId, season);
         JsonNode arrayClassifica = root.path("response")
                 .path(0)
@@ -50,14 +50,13 @@ public class DatiStoriciService {
             return List.of();
         }
 
-        // 3. Parsing e costruzione delle entità
         List<RigaClassificaStorica> nuoveRighe = new ArrayList<>();
         for (JsonNode nodo : arrayClassifica) {
             SquadraStorica squadra = risolviSquadra(nodo.path("team"));
             nuoveRighe.add(creaRigaClassifica(nodo, squadra, leagueId, season));
         }
 
-        // 4. Salvataggio su MySQL e conversione in DTO
+        //salvataggio su MySQL e conversione in DTO
         System.out.println("classifica recuperata e ora la salbo pure sul dio bono");
         return rigaClassificaStoricaRepository.saveAll(nuoveRighe).stream()
 
