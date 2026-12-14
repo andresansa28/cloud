@@ -42,7 +42,7 @@ async function caricaClassifica() {
 
   try {
     const response = await axios.get<RigaClassificaDto[]>(
-      'http://localhost:8080/prova',
+      'http://localhost:8080/api/storico/classifica',
       {
         params: { league: campionatoSelezionato.value, season: stagioneSelezionata.value }
       }
