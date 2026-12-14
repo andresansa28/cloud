@@ -1,4 +1,10 @@
-export interface RigaClassificaUnificata {
+// DTO restituiti dal backend Java Spring Boot + MySQL.
+// Predisposto per i futuri DTO del backend:
+// - StatisticaSquadraDto
+// - PrestazioneCalciatoreDto
+// - ReportAiDto
+
+export interface RigaClassificaDto {
   posizione: number
   squadraId: number
   squadraNome: string

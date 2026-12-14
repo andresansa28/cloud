@@ -3,10 +3,10 @@ import axios from 'axios'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Classifica from '../../../shared/components/Classifica.vue'
-import type { Competizione } from '../../../shared/types/Competizione'
-import type { RigaClassifica } from '../../../shared/types/RigaClassifica'
-import type { RigaClassificaUnificata } from '../../../shared/types/RigaClassificaUnificata.ts' 
+import type { RigaClassificaDto } from '../../../shared/types/BackendDto'
 import type {
+  FootballDataCompetition,
+  RigaClassifica,
   FootballDataMatchesResponse,
   FootballDataScorersResponse,
   FootballDataStandingsResponse,
@@ -24,7 +24,7 @@ const tabAttivo = ref<string>('classifica')
 const classifica = ref<RigaClassifica[]>([])
 const classifiche = ref<Record<string, RigaClassifica[]>>({})
 const tipoClassifica = ref<'TOTAL' | 'HOME' | 'AWAY'>('TOTAL')
-const competizioneInfo = ref<Competizione | null>(null)
+const competizioneInfo = ref<FootballDataCompetition | null>(null)
 const stagioneInfo = ref<{ currentMatchday: number; startDate: string; endDate: string } | null>(null)
 const errore = ref<string | null>(null)
 const caricamento = ref<boolean>(true)
@@ -44,7 +44,7 @@ const classificaVisibile = computed(
   () => classifiche.value[tipoClassifica.value] ?? classifica.value
 )
 
-const classificaUnificata = computed<RigaClassificaUnificata[]>(() =>
+const classificaUnificata = computed<RigaClassificaDto[]>(() =>
   classificaVisibile.value.map((r) => ({
     posizione: r.position,
     squadraId: r.team.id,

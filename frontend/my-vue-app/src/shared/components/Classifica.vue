@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import type { RigaClassificaUnificata } from '../types/RigaClassificaUnificata';
-
-
+import type { RigaClassificaDto } from '../types/BackendDto'
 
 const props = withDefaults(
   defineProps<{
-    righe: RigaClassificaUnificata[]
+    righe: RigaClassificaDto[]
     selectedTeamId?: number | null
     titolo?: string
     mostraConteggio?: boolean
@@ -20,7 +18,7 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  selectTeam: [riga: RigaClassificaUnificata]
+  selectTeam: [riga: RigaClassificaDto]
 }>()
 
 const getColorePosizione = (posizione: number, totale: number) => {

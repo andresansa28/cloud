@@ -28,10 +28,13 @@ export interface ApiFootballLeague {
   round: string
 }
 
-export interface ApiFootballTeam {
+export interface ApiFootballTeamBase {
   id: number
   name: string
   logo: string
+}
+
+export interface ApiFootballTeam extends ApiFootballTeamBase {
   winner: boolean | null
 }
 
@@ -55,11 +58,7 @@ export interface ApiFootballEvent {
     elapsed: number
     extra: number | null
   }
-  team: {
-    id: number
-    name: string
-    logo: string
-  }
+  team: ApiFootballTeamBase
   player: {
     id: number | null
     name: string | null
@@ -83,11 +82,7 @@ export interface ApiFootballLineupPlayer {
 }
 
 export interface ApiFootballLineup {
-  team: {
-    id: number
-    name: string
-    logo: string
-  }
+  team: ApiFootballTeamBase
   formation: string | null
   coach: {
     id: number | null
@@ -104,11 +99,7 @@ export interface ApiFootballStatisticItem {
 }
 
 export interface ApiFootballTeamStatistics {
-  team: {
-    id: number
-    name: string
-    logo: string
-  }
+  team: ApiFootballTeamBase
   statistics: ApiFootballStatisticItem[]
 }
 
@@ -122,7 +113,6 @@ export interface ApiFootballMatch {
   lineups?: ApiFootballLineup[]
   statistics?: ApiFootballTeamStatistics[]
 }
-
 
 // --- PREDICTIONS ---
 export interface ApiFootballPredictionWinner {
@@ -155,28 +145,6 @@ export interface ApiFootballComparison {
 export interface ApiFootballPredictionResponse {
   predictions: ApiFootballPrediction
   comparison: ApiFootballComparison
-}
-
-// --- STANDINGS STORICI (formato API-Football) ---
-export interface ApiFootballStandingTeam {
-  id: number
-  name: string
-  logo: string
-}
-
-export interface ApiFootballStandingRow {
-  rank: number
-  team: ApiFootballStandingTeam
-  points: number
-  goalsDiff: number
-  form: string | null
-  all: {
-    played: number
-    win: number
-    draw: number
-    lose: number
-    goals: { for: number; against: number }
-  }
 }
 
 // --- STATISTICHE STAGIONALI SQUADRA (response è un OGGETTO, non array!) ---

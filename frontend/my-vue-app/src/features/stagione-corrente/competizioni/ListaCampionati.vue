@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import axios from 'axios'
 import { computed, onMounted, ref } from 'vue'
-import type { Competizione } from '../../../shared/types/Competizione'
+import type { FootballDataCompetition } from '../../../shared/types/FootballData'
 
-const COMPETIZIONI_PREDEFINITE: Competizione[] = [
+const COMPETIZIONI_PREDEFINITE: FootballDataCompetition[] = [
   { id: 2019, name: 'Serie A', code: 'SA', type: 'LEAGUE', emblem: '', area: { id: 2114, name: 'Italy', code: 'ITA', flag: '' } },
   { id: 2021, name: 'Premier League', code: 'PL', type: 'LEAGUE', emblem: '', area: { id: 2072, name: 'England', code: 'ENG', flag: '' } },
   { id: 2001, name: 'UEFA Champions League', code: 'CL', type: 'CUP', emblem: '', area: { id: 2077, name: 'Europe', code: 'EUR', flag: '' } },
@@ -18,7 +18,7 @@ const COMPETIZIONI_PREDEFINITE: Competizione[] = [
   { id: 2018, name: 'European Championship', code: 'EC', type: 'CUP', emblem: '', area: { id: 2077, name: 'Europe', code: 'EUR', flag: '' } }
 ]
 
-const competizioni = ref<Competizione[]>([])
+const competizioni = ref<FootballDataCompetition[]>([])
 const filtroRicerca = ref<string | null>('')
 const caricamento = ref<boolean>(true)
 const usatoFallback = ref<boolean>(false)

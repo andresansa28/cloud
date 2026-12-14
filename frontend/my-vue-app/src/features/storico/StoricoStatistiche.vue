@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import axios from 'axios'
 import { computed, ref, watch } from 'vue'
-import type { ApiFootballStandingRow } from '../../shared/types/ApiFootball'
-import type { RigaClassificaUnificata } from '../../shared/types/RigaClassificaUnificata.ts' 
+import type { RigaClassificaDto } from '../../shared/types/BackendDto'
 import Classifica from '../../shared/components/Classifica.vue'
 import StatisticheSquadra from './components/StatisticheSquadra.vue'
 import PrestazioniCalciatori from './components/PrestazioniCalciatori.vue'
@@ -24,34 +23,16 @@ const STAGIONI = [2024, 2023, 2022]
 
 const campionatoSelezionato = ref<number>(135)
 const stagioneSelezionata = ref<number>(2024)
-const classifica = ref<ApiFootballStandingRow[]>([])
+const classifica = ref<RigaClassificaDto[]>([])
 const caricamento = ref(false)
 const errore = ref<string | null>(null)
 
 const idSquadraSelezionata = ref<number | null>(null)
 const tabAnalisi = ref('statistiche')
 
-const classificaUnificata = computed<RigaClassificaUnificata[]>(() =>
-  classifica.value.map((r) => ({
-    posizione: r.rank,
-    squadraId: r.team.id,
-    squadraNome: r.team.name,
-    squadraLogo: r.team.logo,
-    partiteGiocate: r.all.played,
-    vittorie: r.all.win,
-    pareggi: r.all.draw,
-    sconfitte: r.all.lose,
-    golFatti: r.all.goals.for,
-    golSubiti: r.all.goals.against,
-    differenzaReti: r.goalsDiff,
-    punti: r.points,
-    forma: r.form
-  }))
-)
-
 const squadraSelezionata = computed(() => {
   if (!idSquadraSelezionata.value) return null
-  return classifica.value.find(r => r.team.id === idSquadraSelezionata.value)?.team ?? null
+  return classifica.value.find(r => r.squadraId === idSquadraSelezionata.value) ?? null
 })
 
 async function caricaClassifica() {
@@ -60,10 +41,13 @@ async function caricaClassifica() {
   idSquadraSelezionata.value = null
 
   try {
-    const response = await axios.get('http://localhost:8080/api/apifootball/standings', {
-      params: { league: campionatoSelezionato.value, season: stagioneSelezionata.value }
-    })
-    classifica.value = response.data.response?.[0]?.league?.standings?.[0] ?? []
+    const response = await axios.get<RigaClassificaDto[]>(
+      'http://localhost:8080/prova',
+      {
+        params: { league: campionatoSelezionato.value, season: stagioneSelezionata.value }
+      }
+    )
+    classifica.value = response.data ?? []
   } catch (err) {
     errore.value = 'Impossibile recuperare la classifica storica.'
     console.error('Errore classifica storica:', err)
@@ -74,13 +58,13 @@ async function caricaClassifica() {
 
 watch([campionatoSelezionato, stagioneSelezionata], () => caricaClassifica(), { immediate: true })
 
-function onSelectSquadra(riga: RigaClassificaUnificata) {
+function onSelectSquadra(riga: RigaClassificaDto) {
   idSquadraSelezionata.value = riga.squadraId
   tabAnalisi.value = 'statistiche'
 }
 
 const opzioniSquadre = computed(() =>
-  classifica.value.map(r => ({ title: r.team.name, value: r.team.id }))
+  classifica.value.map(r => ({ title: r.squadraNome, value: r.squadraId }))
 )
 
 const nomeCampionato = computed(() =>
@@ -174,7 +158,7 @@ const nomeCampionato = computed(() =>
       <!-- Tabella Classifica Storica condivisa -->
       <Classifica
         class="mb-6"
-        :righe="classificaUnificata"
+        :righe="classifica"
         :selected-team-id="idSquadraSelezionata"
         :titolo="`Classifica ${nomeCampionato} — Stagione ${stagioneSelezionata}/${stagioneSelezionata + 1}`"
         mostra-conteggio
@@ -186,11 +170,11 @@ const nomeCampionato = computed(() =>
         <v-card variant="flat" border rounded="lg" class="pa-5 mb-6">
           <div class="d-flex align-center ga-3 mb-4">
             <v-avatar size="42" rounded="0" class="bg-transparent">
-              <v-img :src="squadraSelezionata.logo" :alt="squadraSelezionata.name" />
+              <v-img :src="squadraSelezionata.squadraLogo" :alt="squadraSelezionata.squadraNome" />
             </v-avatar>
             <div>
               <div class="text-overline text-medium-emphasis">Analisi Approfondita</div>
-              <h2 class="text-h5 font-weight-bold">{{ squadraSelezionata.name }}</h2>
+              <h2 class="text-h5 font-weight-bold">{{ squadraSelezionata.squadraNome }}</h2>
             </div>
             <v-spacer />
             <v-chip color="primary" variant="tonal">
