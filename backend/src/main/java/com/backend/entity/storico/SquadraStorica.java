@@ -7,6 +7,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.ToString;
+
 
 @Entity
 @Table(name = "squadra_storica")
@@ -14,6 +16,7 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@ToString
 public class SquadraStorica {
 
     //id di api football
@@ -23,4 +26,5 @@ public class SquadraStorica {
     private String nome;
 
     private String logo;
+    
 }
