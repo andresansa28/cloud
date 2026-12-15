@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.backend.entity.dto.CompetizioneDto;
 import com.backend.entity.dto.PrestazioneCalciatoreDto;
 import com.backend.entity.dto.RigaClassificaDto;
 import com.backend.entity.dto.StatisticaSquadraDto;
@@ -48,4 +49,10 @@ public class StoricoController {
             @RequestParam("team") Integer teamId) {
         return ResponseEntity.ok(datiStoriciService.getPrestazioniCalciatoriStoriche(leagueId, season, teamId));
     }
+
+    @GetMapping("/competizioni")
+    public List<CompetizioneDto> getCompetizioni() {
+        return datiStoriciService.getCampionatiPredefiniti();
+    }
+    
 }

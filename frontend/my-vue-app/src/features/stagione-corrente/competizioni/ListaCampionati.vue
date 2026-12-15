@@ -1,42 +1,22 @@
 <script setup lang="ts">
 import axios from 'axios'
 import { computed, onMounted, ref } from 'vue'
-import type { FootballDataCompetition } from '../../../shared/types/FootballData'
+import type { CompetizioneDto } from '../../../shared/types/BackendDto'
 
-const COMPETIZIONI_PREDEFINITE: FootballDataCompetition[] = [
-  { id: 2019, name: 'Serie A', code: 'SA', type: 'LEAGUE', emblem: '', area: { id: 2114, name: 'Italy', code: 'ITA', flag: '' } },
-  { id: 2021, name: 'Premier League', code: 'PL', type: 'LEAGUE', emblem: '', area: { id: 2072, name: 'England', code: 'ENG', flag: '' } },
-  { id: 2001, name: 'UEFA Champions League', code: 'CL', type: 'CUP', emblem: '', area: { id: 2077, name: 'Europe', code: 'EUR', flag: '' } },
-  { id: 2014, name: 'Primera Division', code: 'PD', type: 'LEAGUE', emblem: '', area: { id: 2224, name: 'Spain', code: 'ESP', flag: '' } },
-  { id: 2002, name: 'Bundesliga', code: 'BL1', type: 'LEAGUE', emblem: '', area: { id: 2088, name: 'Germany', code: 'GER', flag: '' } },
-  { id: 2015, name: 'Ligue 1', code: 'FL1', type: 'LEAGUE', emblem: '', area: { id: 2081, name: 'France', code: 'FRA', flag: '' } },
-  { id: 2003, name: 'Eredivisie', code: 'DED', type: 'LEAGUE', emblem: '', area: { id: 2163, name: 'Netherlands', code: 'NLD', flag: '' } },
-  { id: 2017, name: 'Primeira Liga', code: 'PPL', type: 'LEAGUE', emblem: '', area: { id: 2187, name: 'Portugal', code: 'POR', flag: '' } },
-  { id: 2016, name: 'Championship', code: 'ELC', type: 'LEAGUE', emblem: '', area: { id: 2072, name: 'England', code: 'ENG', flag: '' } },
-  { id: 2013, name: 'Campeonato Brasileiro Série A', code: 'BSA', type: 'LEAGUE', emblem: '', area: { id: 2032, name: 'Brazil', code: 'BRA', flag: '' } },
-  { id: 2000, name: 'FIFA World Cup', code: 'WC', type: 'CUP', emblem: '', area: { id: 2267, name: 'World', code: 'INT', flag: '' } },
-  { id: 2018, name: 'European Championship', code: 'EC', type: 'CUP', emblem: '', area: { id: 2077, name: 'Europe', code: 'EUR', flag: '' } }
-]
-
-const competizioni = ref<FootballDataCompetition[]>([])
+const competizioni = ref<CompetizioneDto[]>([])
 const filtroRicerca = ref<string | null>('')
 const caricamento = ref<boolean>(true)
-const usatoFallback = ref<boolean>(false)
+const errore = ref<string | null>(null)
 
 onMounted(async () => {
   try {
-    const response = await axios.get('http://localhost:8080/api/football/competitions')
-    const lista = response.data.competitions ?? response.data
-    if (Array.isArray(lista) && lista.length > 0) {
-      competizioni.value = lista
-    } else {
-      competizioni.value = COMPETIZIONI_PREDEFINITE
-      usatoFallback.value = true
-    }
+    const response = await axios.get<CompetizioneDto[]>(
+      'http://localhost:8080/api/storico/competizioni'
+    )
+    competizioni.value = response.data ?? []
   } catch (err) {
-    console.warn('Endpoint /api/football/competitions non disponibile, uso lista predefinita:', err)
-    competizioni.value = COMPETIZIONI_PREDEFINITE
-    usatoFallback.value = true
+    errore.value = 'Impossibile recuperare l\'elenco delle competizioni.'
+    console.error('Errore caricamento competizioni:', err)
   } finally {
     caricamento.value = false
   }
@@ -66,7 +46,7 @@ const competizioniFiltrate = computed(() => {
         </p>
       </div>
 
-      <v-chip v-if="!caricamento" color="primary" variant="tonal">
+      <v-chip v-if="!caricamento && !errore" color="primary" variant="tonal">
         {{ competizioniFiltrate.length }} competizioni
       </v-chip>
     </div>
@@ -83,23 +63,16 @@ const competizioniFiltrate = computed(() => {
       class="mb-6"
     />
 
-    <!-- Avviso se si sta usando l'elenco predefinito -->
-    <v-alert
-      v-if="!caricamento && usatoFallback"
-      type="info"
-      variant="tonal"
-      density="compact"
-      class="mb-6"
-    >
-      Elenco predefinito delle competizioni principali (endpoint
-      <code>/api/football/competitions</code> non disponibile).
-    </v-alert>
-
     <!-- Caricamento -->
     <div v-if="caricamento" class="d-flex flex-column align-center justify-center my-16">
       <v-progress-circular indeterminate color="primary" size="56" width="5" />
       <span class="text-body-1 text-medium-emphasis mt-4">Caricamento campionati in corso...</span>
     </div>
+
+    <!-- Errore -->
+    <v-alert v-else-if="errore" type="error" variant="tonal" border="start" class="my-6">
+      {{ errore }}
+    </v-alert>
 
     <!-- Nessun risultato dal filtro -->
     <v-alert v-else-if="competizioniFiltrate.length === 0" type="info" variant="tonal" class="my-6">

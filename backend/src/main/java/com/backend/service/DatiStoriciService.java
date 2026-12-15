@@ -1,6 +1,7 @@
 package com.backend.service;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -8,6 +9,10 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.backend.entity.Area;
+import com.backend.entity.Competizione;
+import com.backend.entity.dto.AreaDto;
+import com.backend.entity.dto.CompetizioneDto;
 import com.backend.entity.dto.ModuloSquadraDto;
 import com.backend.entity.dto.PrestazioneCalciatoreDto;
 import com.backend.entity.dto.RigaClassificaDto;
@@ -18,6 +23,8 @@ import com.backend.entity.storico.PrestazioneCalciatoreStorica;
 import com.backend.entity.storico.RigaClassificaStorica;
 import com.backend.entity.storico.SquadraStorica;
 import com.backend.entity.storico.StatisticaSquadraStorica;
+import com.backend.repository.AreaRepository;
+import com.backend.repository.CompetizioneRepository;
 import com.backend.repository.storico.CalciatoreStoricoRepository;
 import com.backend.repository.storico.PrestazioneCalciatoreStoricaRepository;
 import com.backend.repository.storico.RigaClassificaStoricaRepository;
@@ -37,6 +44,9 @@ public class DatiStoriciService {
     private final SquadraStoricaRepository squadraStoricaRepository;
     private final CalciatoreStoricoRepository calciatoreStoricoRepository;
     private final ApiFootballService apiFootballService;
+    private final FootballOrgService footballOrgService;
+    private final CompetizioneRepository competizioneRepository;
+    private final AreaRepository areaRepository;
 
 
     @Transactional
@@ -139,9 +149,9 @@ public class DatiStoriciService {
         return squadraStoricaRepository.findById(teamId).orElseGet(() -> {
             SquadraStorica nuova = new SquadraStorica();
             nuova.setId(teamId);
-            String nome = testoONull(teamNode.path("name"));
+            String nome = testoONull1(teamNode.path("name"));
             nuova.setNome(nome != null ? nome : "Squadra " + teamId);
-            nuova.setLogo(testoONull(teamNode.path("logo")));
+            nuova.setLogo(testoONull1(teamNode.path("logo")));
             return squadraStoricaRepository.save(nuova);
         });
     }
@@ -152,10 +162,10 @@ public class DatiStoriciService {
         return calciatoreStoricoRepository.findById(calciatoreId).orElseGet(() -> {
             CalciatoreStorico nuovo = new CalciatoreStorico();
             nuovo.setId(calciatoreId);
-            nuovo.setNome(testoONull(playerNode.path("name")));
+            nuovo.setNome(testoONull1(playerNode.path("name")));
             nuovo.setEta(interoONull(playerNode.path("age")));
-            nuovo.setNazionalita(testoONull(playerNode.path("nationality")));
-            nuovo.setPhoto(testoONull(playerNode.path("photo")));
+            nuovo.setNazionalita(testoONull1(playerNode.path("nationality")));
+            nuovo.setPhoto(testoONull1(playerNode.path("photo")));
             return calciatoreStoricoRepository.save(nuovo);
         });
     }
@@ -172,7 +182,7 @@ public class DatiStoriciService {
         riga.setPosizione(nodo.path("rank").asInt(0));
         riga.setPunti(nodo.path("points").asInt(0));
         riga.setDifferenzaGol(nodo.path("goalsDiff").asInt(0));
-        riga.setForma(testoONull(nodo.path("form")));
+        riga.setForma(testoONull1(nodo.path("form")));
         riga.setGiocate(all.path("played").asInt(0));
         riga.setVittorie(all.path("win").asInt(0));
         riga.setPareggi(all.path("draw").asInt(0));
@@ -199,7 +209,7 @@ public class DatiStoriciService {
         stat.setLeagueId(leagueId);
         stat.setSeason(season);
         stat.setSquadra(squadra);
-        stat.setForma(testoONull(response.path("form")));
+        stat.setForma(testoONull1(response.path("form")));
 
         stat.setGiocateCasa(played.path("home").asInt(0));
         stat.setGiocateTrasferta(played.path("away").asInt(0));
@@ -246,7 +256,7 @@ public class DatiStoriciService {
         if (lineups.isArray()) {
             for (JsonNode nodoModulo : lineups) {
                 ModuloSquadraStorica modulo = new ModuloSquadraStorica();
-                modulo.setModulo(testoONull(nodoModulo.path("formation")));
+                modulo.setModulo(testoONull1(nodoModulo.path("formation")));
                 modulo.setPartiteGiocate(nodoModulo.path("played").asInt(0));
                 stat.addModulo(modulo);
             }
@@ -268,7 +278,7 @@ public class DatiStoriciService {
         p.setSeason(season);
         p.setCalciatore(calciatore);
         p.setSquadra(squadra);
-        p.setPosizione(testoONull(games.path("position")));
+        p.setPosizione(testoONull1(games.path("position")));
         p.setPresenze(games.path("appearences").asInt(0));
         p.setMinuti(games.path("minutes").asInt(0));
         p.setVoto(parseVoto(games.path("rating")));
@@ -352,7 +362,7 @@ public class DatiStoriciService {
                 e.getPassaggiChiave(), e.getContrasti(), e.getGialli(), e.getRossi());
     }
 
-    private String testoONull(JsonNode nodo) {
+    private String testoONull1(JsonNode nodo) {
         if (nodo.isNull() || nodo.isMissingNode()) {
             return null;
         }
@@ -368,7 +378,7 @@ public class DatiStoriciService {
         if (nodo.isNumber()) {
             return nodo.asDouble();
         }
-        String valore = testoONull(nodo);
+        String valore = testoONull1(nodo);
         if (valore == null) {
             return null;
         }
@@ -377,5 +387,106 @@ public class DatiStoriciService {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+
+    private static final Map<Integer, Integer> MAPPA_API_FOOTBALL_ID = Map.ofEntries(
+        Map.entry(2019, 135), // Serie A 
+        Map.entry(2021, 39),  // Premier League 
+        Map.entry(2001, 2),   // Champions league
+        Map.entry(2014, 140), // liga spagnola
+        Map.entry(2002, 78),  // Bundesliga 
+        Map.entry(2015, 61),  // Ligue 1
+        Map.entry(2003, 88),  // Eredivisie
+        Map.entry(2017, 94),  // Primeira Liga
+        Map.entry(2016, 40),  // Championship 
+        Map.entry(2013, 71),  // Campionato brasile
+        Map.entry(2000, 1),   // mondiali
+        Map.entry(2018, 4),   // europei
+        Map.entry(2152, 13)   // coppa libertadores
+);
+
+    @Transactional
+    public List<CompetizioneDto> getCampionatiPredefiniti() {
+       
+        List<Competizione> campionatiDb = competizioneRepository.findAll();
+        if (!campionatiDb.isEmpty()) {
+            return campionatiDb.stream().map(this::toDto).toList();
+        }
+
+        JsonNode competizioniJson = footballOrgService.getAllCompetizioni().path("competitions");
+        if (!competizioniJson.isArray() || competizioniJson.isEmpty()) {
+            return List.of();
+        }
+
+        // 3. Parsing, risoluzione aree senza duplicati e mapping apiFootballId
+        Map<Integer, Area> areeGestite = new HashMap<>();
+        List<Competizione> nuoveCompetizioni = new ArrayList<>();
+
+        for (JsonNode comp : competizioniJson) {
+            int footballDataId = comp.path("id").asInt();
+            Area area = risolviArea(comp.path("area"), areeGestite);
+
+            Competizione c = new Competizione();
+            c.setId(footballDataId);
+            c.setApiFootballId(MAPPA_API_FOOTBALL_ID.getOrDefault(footballDataId, 0));
+            c.setName(testoONull(comp.path("name")));
+            c.setCode(testoONull(comp.path("code")));
+            c.setType(testoONull(comp.path("type")));
+            c.setEmblem(testoONull(comp.path("emblem")));
+            c.setArea(area);
+
+            nuoveCompetizioni.add(c);
+        }
+
+    return competizioneRepository.saveAll(nuoveCompetizioni).stream()
+            .map(this::toDto)
+            .toList();
+}
+
+    private Area risolviArea(JsonNode areaNode, Map<Integer, Area> areeGestite) {
+        int areaId = areaNode.path("id").asInt(0);
+        if (areaId <= 0) {
+            return null;
+        }
+        if (areeGestite.containsKey(areaId)) {
+            return areeGestite.get(areaId);
+        }
+
+        Area area = areaRepository.findById(areaId).orElseGet(() -> {
+            Area nuova = new Area();
+            nuova.setId(areaId);
+            nuova.setName(testoONull(areaNode.path("name")));
+            nuova.setCode(testoONull(areaNode.path("code")));
+            nuova.setFlag(testoONull(areaNode.path("flag")));
+            return areaRepository.save(nuova);
+        });
+
+        areeGestite.put(areaId, area);
+        return area;
+    }
+
+    private CompetizioneDto toDto(Competizione c) {
+        Area a = c.getArea();
+        AreaDto areaDto = (a != null)
+                ? new AreaDto(a.getId(), a.getName(), a.getCode(), a.getFlag())
+                : null;
+
+        return new CompetizioneDto(
+                c.getId(),
+                c.getName(),
+                c.getCode(),
+                c.getType(),
+                c.getEmblem(),
+                areaDto
+        );
+    }
+
+    private String testoONull(JsonNode nodo) {
+        if (nodo.isNull() || nodo.isMissingNode()) {
+            return null;
+        }
+        String testo = nodo.asString();
+        return testo.isBlank() ? null : testo;
     }
 }

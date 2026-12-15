@@ -69,3 +69,19 @@ export interface PrestazioneCalciatoreDto {
   gialli: number | null
   rossi: number | null
 }
+
+export interface AreaDto {
+  id: number
+  name: string | null
+  code: string | null
+  flag: string | null
+}
+
+export interface CompetizioneDto {
+  id: number
+  name: string
+  code: string | null
+  type: string | null
+  emblem: string | null
+  area: AreaDto | null
+}
