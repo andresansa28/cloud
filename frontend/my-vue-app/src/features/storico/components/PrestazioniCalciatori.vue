@@ -11,7 +11,7 @@ import {
   Tooltip,
   Legend
 } from 'chart.js'
-import type { ApiFootballPlayerResponse } from '../../../shared/types/ApiFootball'
+import type { PrestazioneCalciatoreDto } from '../../../shared/types/BackendDto'
 
 ChartJS.register(RadialLinearScale, PointElement, LineElement, Filler, Tooltip, Legend)
 
@@ -21,17 +21,17 @@ const props = defineProps<{
   teamId: number
 }>()
 
-const calciatori = ref<ApiFootballPlayerResponse[]>([])
+const calciatori = ref<PrestazioneCalciatoreDto[]>([])
 const caricamento = ref(true)
 const errore = ref<string | null>(null)
 
 const filtroNome = ref('')
 const filtroRuolo = ref<string | null>(null)
-const colonnaSorted = ref('appearences')
+const colonnaSorted = ref('presenze')
 const sortAscending = ref(false)
 
 const dialogGiocatore = ref(false)
-const giocatoreSelezionato = ref<ApiFootballPlayerResponse | null>(null)
+const giocatoreSelezionato = ref<PrestazioneCalciatoreDto | null>(null)
 
 const RUOLI = [
   { title: 'Tutti', value: null },
@@ -47,45 +47,18 @@ async function caricaTuttiICalciatori() {
   calciatori.value = []
 
   try {
-    const primaRisposta = await axios.get('http://localhost:8080/api/apifootball/players', {
-      params: {
-        league: props.leagueId,
-        season: props.season,
-        team: props.teamId,
-        page: 1
+    const response = await axios.get<PrestazioneCalciatoreDto[]>(
+      'http://localhost:8080/api/storico/calciatori',
+      {
+        params: {
+          league: props.leagueId,
+          season: props.season,
+          team: props.teamId
+        }
       }
-    })
+    )
 
-    let tutti: ApiFootballPlayerResponse[] = primaRisposta.data.response ?? []
-    const pagineTotali: number = primaRisposta.data.paging?.total ?? 1
-
-    if (pagineTotali > 1) {
-      const richiesteRimanenti = []
-      for (let p = 2; p <= pagineTotali; p++) {
-        richiesteRimanenti.push(
-          axios.get('http://localhost:8080/api/apifootball/players', {
-            params: {
-              league: props.leagueId,
-              season: props.season,
-              team: props.teamId,
-              page: p
-            }
-          })
-        )
-      }
-
-      const altreRisposte = await Promise.all(richiesteRimanenti)
-      for (const res of altreRisposte) {
-        tutti = [...tutti, ...(res.data.response ?? [])]
-      }
-    }
-
-    const unici = new Map<number, ApiFootballPlayerResponse>()
-    for (const item of tutti) {
-      unici.set(item.player.id, item)
-    }
-
-    calciatori.value = Array.from(unici.values())
+    calciatori.value = response.data ?? []
   } catch (err) {
     errore.value = 'Impossibile caricare i dati dei calciatori.'
     console.error('Errore calciatori:', err)
@@ -102,41 +75,30 @@ watch(
   { immediate: true }
 )
 
-// Estrae la prima statistica del calciatore (relativa al campionato/stagione richiesto)
-const getStat = (giocatore: ApiFootballPlayerResponse) =>
-  giocatore.statistics[0] ?? null
-
 // Filtraggio e ordinamento
 const calciatoriFiltrati = computed(() => {
   const lista = calciatori.value.filter(g => {
-    const stat = getStat(g)
-    if (!stat) return false
-
     const nomeMatch = !filtroNome.value ||
-      g.player.name.toLowerCase().includes(filtroNome.value.toLowerCase())
+      g.nome.toLowerCase().includes(filtroNome.value.toLowerCase())
 
     const ruoloMatch = !filtroRuolo.value ||
-      stat.games.position === filtroRuolo.value
+      g.posizione === filtroRuolo.value
 
     return nomeMatch && ruoloMatch
   })
 
   lista.sort((a, b) => {
-    const statA = getStat(a)
-    const statB = getStat(b)
-    if (!statA || !statB) return 0
-
     let valA = 0, valB = 0
     switch (colonnaSorted.value) {
-      case 'appearences': valA = statA.games.appearences ?? 0; valB = statB.games.appearences ?? 0; break
-      case 'minutes': valA = statA.games.minutes ?? 0; valB = statB.games.minutes ?? 0; break
-      case 'rating': valA = parseFloat(statA.games.rating ?? '0'); valB = parseFloat(statB.games.rating ?? '0'); break
-      case 'goals': valA = statA.goals.total ?? 0; valB = statB.goals.total ?? 0; break
-      case 'assists': valA = statA.goals.assists ?? 0; valB = statB.goals.assists ?? 0; break
-      case 'shots': valA = statA.shots.total ?? 0; valB = statB.shots.total ?? 0; break
-      case 'keyPasses': valA = statA.passes.key ?? 0; valB = statB.passes.key ?? 0; break
-      case 'tackles': valA = statA.tackles.total ?? 0; valB = statB.tackles.total ?? 0; break
-      default: valA = statA.games.appearences ?? 0; valB = statB.games.appearences ?? 0
+      case 'presenze': valA = a.presenze ?? 0; valB = b.presenze ?? 0; break
+      case 'minuti': valA = a.minuti ?? 0; valB = b.minuti ?? 0; break
+      case 'voto': valA = a.voto ?? 0; valB = b.voto ?? 0; break
+      case 'gol': valA = a.gol ?? 0; valB = b.gol ?? 0; break
+      case 'assist': valA = a.assist ?? 0; valB = b.assist ?? 0; break
+      case 'tiri': valA = a.tiriTotali ?? 0; valB = b.tiriTotali ?? 0; break
+      case 'passaggiChiave': valA = a.passaggiChiave ?? 0; valB = b.passaggiChiave ?? 0; break
+      case 'contrasti': valA = a.contrasti ?? 0; valB = b.contrasti ?? 0; break
+      default: valA = a.presenze ?? 0; valB = b.presenze ?? 0
     }
 
     return sortAscending.value ? valA - valB : valB - valA
@@ -159,7 +121,7 @@ function getIconaSort(colonna: string) {
   return sortAscending.value ? 'mdi-arrow-up' : 'mdi-arrow-down'
 }
 
-function apriDettaglio(giocatore: ApiFootballPlayerResponse) {
+function apriDettaglio(giocatore: PrestazioneCalciatoreDto) {
   giocatoreSelezionato.value = giocatore
   dialogGiocatore.value = true
 }
@@ -177,45 +139,42 @@ const getRuoloLabel = (position: string | null) => {
 const normalizza = (valore: number, maxRealistico: number): number =>
   Math.min(100, Math.max(0, Math.round((valore / maxRealistico) * 100)))
 
-const normalizzaVoto = (ratingStr: string | null): number => {
-  const voto = parseFloat(ratingStr ?? '0')
+const normalizzaVoto = (voto: number | null): number => {
   if (!voto || voto <= 5.5) return 0
   return Math.min(100, Math.round(((voto - 5.5) / (8.5 - 5.5)) * 100))
 }
 
 // 1. Array reattivo con i valori reali esatti da mostrare nel tooltip
 const valoriRealiRadar = computed<string[]>(() => {
-  if (!giocatoreSelezionato.value) return []
-  const stat = getStat(giocatoreSelezionato.value)
-  if (!stat) return []
+  const g = giocatoreSelezionato.value
+  if (!g) return []
 
   return [
-    `${stat.goals.total ?? 0}`,
-    `${stat.goals.assists ?? 0}`,
-    `${stat.shots.on ?? 0}`,
-    `${stat.passes.key ?? 0}`,
-    `${stat.tackles.total ?? 0}`,
-    stat.games.rating ? parseFloat(stat.games.rating).toFixed(2) : 'N/D'
+    `${g.gol ?? 0}`,
+    `${g.assist ?? 0}`,
+    `${g.tiriInPorta ?? 0}`,
+    `${g.passaggiChiave ?? 0}`,
+    `${g.contrasti ?? 0}`,
+    g.voto ? g.voto.toFixed(2) : 'N/D'
   ]
 })
 
 // 2. Dati normalizzati (0-100) per disegnare la forma del radar
 const radarGiocatore = computed(() => {
-  if (!giocatoreSelezionato.value) return null
-  const stat = getStat(giocatoreSelezionato.value)
-  if (!stat) return null
+  const g = giocatoreSelezionato.value
+  if (!g) return null
 
   return {
     labels: ['Gol', 'Assist', 'Tiri in porta', 'Pass. chiave', 'Contrasti', 'Voto Medio'],
     datasets: [{
-      label: giocatoreSelezionato.value.player.name,
+      label: g.nome,
       data: [
-        normalizza(stat.goals.total ?? 0, 30),
-        normalizza(stat.goals.assists ?? 0, 15),
-        normalizza(stat.shots.on ?? 0, 50),
-        normalizza(stat.passes.key ?? 0, 70),
-        normalizza(stat.tackles.total ?? 0, 60),
-        normalizzaVoto(stat.games.rating)
+        normalizza(g.gol ?? 0, 30),
+        normalizza(g.assist ?? 0, 15),
+        normalizza(g.tiriInPorta ?? 0, 50),
+        normalizza(g.passaggiChiave ?? 0, 70),
+        normalizza(g.contrasti ?? 0, 60),
+        normalizzaVoto(g.voto)
       ],
       backgroundColor: 'rgba(33, 150, 243, 0.25)',
       borderColor: 'rgb(33, 150, 243)',
@@ -323,59 +282,59 @@ const radarOptions = {
               <th class="text-center font-weight-bold">Ruolo</th>
               <th
                 class="text-center font-weight-bold sortable-header"
-                @click="ordinaPer('appearences')"
+                @click="ordinaPer('presenze')"
                 title="Presenze"
               >
-                PR <v-icon v-if="getIconaSort('appearences')" :icon="getIconaSort('appearences')" size="14" />
+                PR <v-icon v-if="getIconaSort('presenze')" :icon="getIconaSort('presenze')" size="14" />
               </th>
               <th
                 class="text-center font-weight-bold sortable-header"
-                @click="ordinaPer('minutes')"
+                @click="ordinaPer('minuti')"
                 title="Minuti"
               >
-                MIN <v-icon v-if="getIconaSort('minutes')" :icon="getIconaSort('minutes')" size="14" />
+                MIN <v-icon v-if="getIconaSort('minuti')" :icon="getIconaSort('minuti')" size="14" />
               </th>
               <th
                 class="text-center font-weight-bold sortable-header"
-                @click="ordinaPer('rating')"
+                @click="ordinaPer('voto')"
                 title="Voto Medio"
               >
-                VOTO <v-icon v-if="getIconaSort('rating')" :icon="getIconaSort('rating')" size="14" />
+                VOTO <v-icon v-if="getIconaSort('voto')" :icon="getIconaSort('voto')" size="14" />
               </th>
               <th
                 class="text-center font-weight-bold sortable-header"
-                @click="ordinaPer('goals')"
+                @click="ordinaPer('gol')"
                 title="Gol"
               >
-                GOL <v-icon v-if="getIconaSort('goals')" :icon="getIconaSort('goals')" size="14" />
+                GOL <v-icon v-if="getIconaSort('gol')" :icon="getIconaSort('gol')" size="14" />
               </th>
               <th
                 class="text-center font-weight-bold sortable-header"
-                @click="ordinaPer('assists')"
+                @click="ordinaPer('assist')"
                 title="Assist"
               >
-                ASS <v-icon v-if="getIconaSort('assists')" :icon="getIconaSort('assists')" size="14" />
+                ASS <v-icon v-if="getIconaSort('assist')" :icon="getIconaSort('assist')" size="14" />
               </th>
               <th
                 class="text-center font-weight-bold d-none d-md-table-cell sortable-header"
-                @click="ordinaPer('shots')"
+                @click="ordinaPer('tiri')"
                 title="Tiri"
               >
-                TIR <v-icon v-if="getIconaSort('shots')" :icon="getIconaSort('shots')" size="14" />
+                TIR <v-icon v-if="getIconaSort('tiri')" :icon="getIconaSort('tiri')" size="14" />
               </th>
               <th
                 class="text-center font-weight-bold d-none d-md-table-cell sortable-header"
-                @click="ordinaPer('keyPasses')"
+                @click="ordinaPer('passaggiChiave')"
                 title="Passaggi Chiave"
               >
-                PK <v-icon v-if="getIconaSort('keyPasses')" :icon="getIconaSort('keyPasses')" size="14" />
+                PK <v-icon v-if="getIconaSort('passaggiChiave')" :icon="getIconaSort('passaggiChiave')" size="14" />
               </th>
               <th
                 class="text-center font-weight-bold d-none d-lg-table-cell sortable-header"
-                @click="ordinaPer('tackles')"
+                @click="ordinaPer('contrasti')"
                 title="Contrasti"
               >
-                CON <v-icon v-if="getIconaSort('tackles')" :icon="getIconaSort('tackles')" size="14" />
+                CON <v-icon v-if="getIconaSort('contrasti')" :icon="getIconaSort('contrasti')" size="14" />
               </th>
               <th class="text-center font-weight-bold d-none d-lg-table-cell" title="Cartellini Gialli">🟨</th>
               <th class="text-center font-weight-bold d-none d-lg-table-cell" title="Cartellini Rossi">🟥</th>
@@ -384,47 +343,47 @@ const radarOptions = {
           <tbody>
             <tr
               v-for="g in calciatoriFiltrati"
-              :key="g.player.id"
+              :key="g.calciatoreId"
               @click="apriDettaglio(g)"
               style="cursor: pointer;"
             >
               <td>
                 <div class="d-flex align-center py-2">
                   <v-avatar size="34" class="mr-3">
-                    <v-img v-if="g.player.photo" :src="g.player.photo" :alt="g.player.name">
+                    <v-img v-if="g.photo" :src="g.photo" :alt="g.nome">
                       <template #error>
                         <v-icon icon="mdi-account-circle" size="34" color="grey" />
                       </template>
                     </v-img>
                     <v-icon v-else icon="mdi-account-circle" size="34" color="grey" />
                   </v-avatar>
-                  <span class="font-weight-medium text-body-2">{{ g.player.name }}</span>
+                  <span class="font-weight-medium text-body-2">{{ g.nome }}</span>
                 </div>
               </td>
               <td class="text-center">
                 <v-chip
                   size="x-small"
-                  :color="getRuoloLabel(getStat(g)?.games.position ?? null).color"
+                  :color="getRuoloLabel(g.posizione).color"
                   variant="tonal"
                   class="font-weight-bold"
                 >
-                  {{ getRuoloLabel(getStat(g)?.games.position ?? null).label }}
+                  {{ getRuoloLabel(g.posizione).label }}
                 </v-chip>
               </td>
-              <td class="text-center">{{ getStat(g)?.games.appearences ?? 0 }}</td>
-              <td class="text-center">{{ getStat(g)?.games.minutes ?? 0 }}</td>
+              <td class="text-center">{{ g.presenze ?? 0 }}</td>
+              <td class="text-center">{{ g.minuti ?? 0 }}</td>
               <td class="text-center">
                 <v-chip size="x-small" color="amber-darken-2" variant="tonal" class="font-weight-bold">
-                  {{ getStat(g)?.games.rating ? parseFloat(getStat(g)!.games.rating!).toFixed(1) : '-' }}
+                  {{ g.voto ? g.voto.toFixed(1) : '-' }}
                 </v-chip>
               </td>
-              <td class="text-center font-weight-bold">{{ getStat(g)?.goals.total ?? 0 }}</td>
-              <td class="text-center">{{ getStat(g)?.goals.assists ?? 0 }}</td>
-              <td class="text-center d-none d-md-table-cell">{{ getStat(g)?.shots.total ?? 0 }}</td>
-              <td class="text-center d-none d-md-table-cell">{{ getStat(g)?.passes.key ?? 0 }}</td>
-              <td class="text-center d-none d-lg-table-cell">{{ getStat(g)?.tackles.total ?? 0 }}</td>
-              <td class="text-center d-none d-lg-table-cell">{{ getStat(g)?.cards.yellow ?? 0 }}</td>
-              <td class="text-center d-none d-lg-table-cell">{{ getStat(g)?.cards.red ?? 0 }}</td>
+              <td class="text-center font-weight-bold">{{ g.gol ?? 0 }}</td>
+              <td class="text-center">{{ g.assist ?? 0 }}</td>
+              <td class="text-center d-none d-md-table-cell">{{ g.tiriTotali ?? 0 }}</td>
+              <td class="text-center d-none d-md-table-cell">{{ g.passaggiChiave ?? 0 }}</td>
+              <td class="text-center d-none d-lg-table-cell">{{ g.contrasti ?? 0 }}</td>
+              <td class="text-center d-none d-lg-table-cell">{{ g.gialli ?? 0 }}</td>
+              <td class="text-center d-none d-lg-table-cell">{{ g.rossi ?? 0 }}</td>
             </tr>
           </tbody>
         </v-table>
@@ -438,28 +397,28 @@ const radarOptions = {
           <div class="d-flex align-center ga-4">
             <v-avatar size="72">
               <v-img
-                v-if="giocatoreSelezionato.player.photo"
-                :src="giocatoreSelezionato.player.photo"
-                :alt="giocatoreSelezionato.player.name"
+                v-if="giocatoreSelezionato.photo"
+                :src="giocatoreSelezionato.photo"
+                :alt="giocatoreSelezionato.nome"
               />
               <v-icon v-else icon="mdi-account-circle" size="72" color="grey" />
             </v-avatar>
             <div>
-              <h2 class="text-h5 font-weight-bold">{{ giocatoreSelezionato.player.name }}</h2>
+              <h2 class="text-h5 font-weight-bold">{{ giocatoreSelezionato.nome }}</h2>
               <div class="text-body-2 text-medium-emphasis">
-                <span v-if="giocatoreSelezionato.player.nationality">
-                  {{ giocatoreSelezionato.player.nationality }}
+                <span v-if="giocatoreSelezionato.nazionalita">
+                  {{ giocatoreSelezionato.nazionalita }}
                 </span>
-                <span v-if="giocatoreSelezionato.player.age"> • {{ giocatoreSelezionato.player.age }} anni</span>
+                <span v-if="giocatoreSelezionato.eta"> • {{ giocatoreSelezionato.eta }} anni</span>
               </div>
               <v-chip
-                v-if="getStat(giocatoreSelezionato)?.games.position"
+                v-if="giocatoreSelezionato.posizione"
                 size="small"
-                :color="getRuoloLabel(getStat(giocatoreSelezionato)?.games.position ?? null).color"
+                :color="getRuoloLabel(giocatoreSelezionato.posizione).color"
                 variant="tonal"
                 class="mt-1 font-weight-bold"
               >
-                {{ getStat(giocatoreSelezionato)?.games.position }}
+                {{ giocatoreSelezionato.posizione }}
               </v-chip>
             </div>
           </div>
@@ -467,22 +426,22 @@ const radarOptions = {
         </div>
 
         <!-- Statistiche rapide -->
-        <v-row class="text-center mb-4" v-if="getStat(giocatoreSelezionato)">
+        <v-row class="text-center mb-4">
           <v-col cols="4">
             <div class="text-h5 font-weight-bold text-primary">
-              {{ getStat(giocatoreSelezionato)?.games.appearences ?? 0 }}
+              {{ giocatoreSelezionato.presenze ?? 0 }}
             </div>
             <div class="text-caption text-medium-emphasis">Presenze</div>
           </v-col>
           <v-col cols="4">
             <div class="text-h5 font-weight-bold text-success">
-              {{ getStat(giocatoreSelezionato)?.goals.total ?? 0 }}
+              {{ giocatoreSelezionato.gol ?? 0 }}
             </div>
             <div class="text-caption text-medium-emphasis">Gol</div>
           </v-col>
           <v-col cols="4">
             <div class="text-h5 font-weight-bold text-secondary">
-              {{ getStat(giocatoreSelezionato)?.goals.assists ?? 0 }}
+              {{ giocatoreSelezionato.assist ?? 0 }}
             </div>
             <div class="text-caption text-medium-emphasis">Assist</div>
           </v-col>

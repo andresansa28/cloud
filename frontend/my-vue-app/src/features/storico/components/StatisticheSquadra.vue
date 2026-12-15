@@ -11,7 +11,7 @@ import {
   Tooltip,
   Legend
 } from 'chart.js'
-import type { ApiFootballTeamSeasonStats } from '../../../shared/types/ApiFootball'
+import type { StatisticaSquadraDto } from '../../../shared/types/BackendDto'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend)
 
@@ -21,17 +21,19 @@ const props = defineProps<{
   teamId: number
 }>()
 
-const stats = ref<ApiFootballTeamSeasonStats | null>(null)
+const stats = ref<StatisticaSquadraDto | null>(null)
 const caricamento = ref(true)
 const errore = ref<string | null>(null)
 
 onMounted(async () => {
   try {
-    const response = await axios.get('http://localhost:8080/api/apifootball/teams/statistics', {
-      params: { league: props.leagueId, season: props.season, team: props.teamId }
-    })
-    // NB: response è un OGGETTO, non un array
-    stats.value = response.data.response ?? null
+    const response = await axios.get<StatisticaSquadraDto | null>(
+      'http://localhost:8080/api/storico/squadre/statistiche',
+      {
+        params: { league: props.leagueId, season: props.season, team: props.teamId }
+      }
+    )
+    stats.value = response.data || null
   } catch (err) {
     errore.value = 'Impossibile caricare le statistiche della squadra.'
     console.error('Errore statistiche squadra:', err)
@@ -42,8 +44,8 @@ onMounted(async () => {
 
 // Chip forma (W/D/L)
 const chipForma = computed(() => {
-  if (!stats.value?.form) return []
-  return stats.value.form.split('').map(l => {
+  if (!stats.value?.forma) return []
+  return stats.value.forma.split('').map(l => {
     switch (l) {
       case 'W': return { label: 'V', color: 'success' }
       case 'D': return { label: 'N', color: 'grey' }
@@ -58,22 +60,20 @@ const FASCE_MINUTI = ['0-15', '16-30', '31-45', '46-60', '61-75', '76-90']
 
 const barData = computed(() => {
   if (!stats.value) return null
-  const golFatti = FASCE_MINUTI.map(f => stats.value!.goals.for.minute[f]?.total ?? 0)
-  const golSubiti = FASCE_MINUTI.map(f => stats.value!.goals.against.minute[f]?.total ?? 0)
 
   return {
     labels: FASCE_MINUTI,
     datasets: [
       {
         label: 'Gol Fatti',
-        data: golFatti,
+        data: stats.value.golFattiPerFascia,
         backgroundColor: 'rgba(33, 150, 243, 0.7)',
         borderColor: 'rgb(33, 150, 243)',
         borderWidth: 1
       },
       {
         label: 'Gol Subiti',
-        data: golSubiti,
+        data: stats.value.golSubitiPerFascia,
         backgroundColor: 'rgba(244, 67, 54, 0.7)',
         borderColor: 'rgb(244, 67, 54)',
         borderWidth: 1
@@ -138,10 +138,10 @@ const barOptions = {
       <!-- Partite Giocate -->
       <v-col cols="6" sm="3">
         <v-card variant="flat" border rounded="lg" class="pa-4 text-center">
-          <div class="text-h4 font-weight-bold text-primary">{{ stats.fixtures.played.total }}</div>
+          <div class="text-h4 font-weight-bold text-primary">{{ stats.giocateTotali }}</div>
           <div class="text-caption text-medium-emphasis">Partite Giocate</div>
           <div class="text-caption text-medium-emphasis">
-            ({{ stats.fixtures.played.home }}C / {{ stats.fixtures.played.away }}T)
+            ({{ stats.giocateCasa }}C / {{ stats.giocateTrasferta }}T)
           </div>
         </v-card>
       </v-col>
@@ -149,10 +149,10 @@ const barOptions = {
       <!-- Vittorie -->
       <v-col cols="6" sm="3">
         <v-card variant="flat" border rounded="lg" class="pa-4 text-center">
-          <div class="text-h4 font-weight-bold text-success">{{ stats.fixtures.wins.total }}</div>
+          <div class="text-h4 font-weight-bold text-success">{{ stats.vittorieTotali }}</div>
           <div class="text-caption text-medium-emphasis">Vittorie</div>
           <div class="text-caption text-medium-emphasis">
-            ({{ stats.fixtures.wins.home }}C / {{ stats.fixtures.wins.away }}T)
+            ({{ stats.vittorieCasa }}C / {{ stats.vittorieTrasferta }}T)
           </div>
         </v-card>
       </v-col>
@@ -160,10 +160,10 @@ const barOptions = {
       <!-- Pareggi -->
       <v-col cols="6" sm="3">
         <v-card variant="flat" border rounded="lg" class="pa-4 text-center">
-          <div class="text-h4 font-weight-bold">{{ stats.fixtures.draws.total }}</div>
+          <div class="text-h4 font-weight-bold">{{ stats.pareggiTotali }}</div>
           <div class="text-caption text-medium-emphasis">Pareggi</div>
           <div class="text-caption text-medium-emphasis">
-            ({{ stats.fixtures.draws.home }}C / {{ stats.fixtures.draws.away }}T)
+            ({{ stats.pareggiCasa }}C / {{ stats.pareggiTrasferta }}T)
           </div>
         </v-card>
       </v-col>
@@ -171,10 +171,10 @@ const barOptions = {
       <!-- Sconfitte -->
       <v-col cols="6" sm="3">
         <v-card variant="flat" border rounded="lg" class="pa-4 text-center">
-          <div class="text-h4 font-weight-bold text-error">{{ stats.fixtures.loses.total }}</div>
+          <div class="text-h4 font-weight-bold text-error">{{ stats.sconfitteTotali }}</div>
           <div class="text-caption text-medium-emphasis">Sconfitte</div>
           <div class="text-caption text-medium-emphasis">
-            ({{ stats.fixtures.loses.home }}C / {{ stats.fixtures.loses.away }}T)
+            ({{ stats.sconfitteCasa }}C / {{ stats.sconfitteTrasferta }}T)
           </div>
         </v-card>
       </v-col>
@@ -182,7 +182,7 @@ const barOptions = {
       <!-- Clean Sheet -->
       <v-col cols="6" sm="3">
         <v-card variant="flat" border rounded="lg" class="pa-4 text-center">
-          <div class="text-h4 font-weight-bold text-primary">{{ stats.clean_sheet.total }}</div>
+          <div class="text-h4 font-weight-bold text-primary">{{ stats.cleanSheetTotali }}</div>
           <div class="text-caption text-medium-emphasis">Clean Sheet</div>
         </v-card>
       </v-col>
@@ -190,7 +190,7 @@ const barOptions = {
       <!-- Partite senza segnare -->
       <v-col cols="6" sm="3">
         <v-card variant="flat" border rounded="lg" class="pa-4 text-center">
-          <div class="text-h4 font-weight-bold text-warning">{{ stats.failed_to_score.total }}</div>
+          <div class="text-h4 font-weight-bold text-warning">{{ stats.senzaSegnareTotali }}</div>
           <div class="text-caption text-medium-emphasis">Senza segnare</div>
         </v-card>
       </v-col>
@@ -198,10 +198,10 @@ const barOptions = {
       <!-- Gol Fatti Totali -->
       <v-col cols="6" sm="3">
         <v-card variant="flat" border rounded="lg" class="pa-4 text-center">
-          <div class="text-h4 font-weight-bold text-success">{{ stats.goals.for.total.total }}</div>
+          <div class="text-h4 font-weight-bold text-success">{{ stats.golFattiTotali }}</div>
           <div class="text-caption text-medium-emphasis">Gol Fatti</div>
           <div class="text-caption text-medium-emphasis">
-            ({{ stats.goals.for.total.home }}C / {{ stats.goals.for.total.away }}T)
+            ({{ stats.golFattiCasa }}C / {{ stats.golFattiTrasferta }}T)
           </div>
         </v-card>
       </v-col>
@@ -209,10 +209,10 @@ const barOptions = {
       <!-- Gol Subiti Totali -->
       <v-col cols="6" sm="3">
         <v-card variant="flat" border rounded="lg" class="pa-4 text-center">
-          <div class="text-h4 font-weight-bold text-error">{{ stats.goals.against.total.total }}</div>
+          <div class="text-h4 font-weight-bold text-error">{{ stats.golSubitiTotali }}</div>
           <div class="text-caption text-medium-emphasis">Gol Subiti</div>
           <div class="text-caption text-medium-emphasis">
-            ({{ stats.goals.against.total.home }}C / {{ stats.goals.against.total.away }}T)
+            ({{ stats.golSubitiCasa }}C / {{ stats.golSubitiTrasferta }}T)
           </div>
         </v-card>
       </v-col>
@@ -224,23 +224,23 @@ const barOptions = {
     </v-card>
 
     <!-- Moduli Tattici Utilizzati -->
-    <v-card v-if="stats.lineups.length > 0" variant="flat" border rounded="lg" class="pa-5">
+    <v-card v-if="stats.moduli.length > 0" variant="flat" border rounded="lg" class="pa-5">
       <div class="text-overline text-primary font-weight-bold mb-3">
         Moduli Tattici Utilizzati
       </div>
       <div class="d-flex flex-wrap ga-3">
         <v-chip
-          v-for="modulo in stats.lineups"
-          :key="modulo.formation"
+          v-for="m in stats.moduli"
+          :key="m.modulo"
           color="primary"
           variant="tonal"
           size="default"
           class="font-weight-bold"
         >
-          {{ modulo.formation }}
+          {{ m.modulo }}
           <template #append>
             <v-avatar size="22" color="primary" class="ml-2 text-caption font-weight-bold">
-              {{ modulo.played }}
+              {{ m.partiteGiocate }}
             </v-avatar>
           </template>
         </v-chip>

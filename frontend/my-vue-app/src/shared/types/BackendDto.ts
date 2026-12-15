@@ -1,7 +1,5 @@
 // DTO restituiti dal backend Java Spring Boot + MySQL.
 // Predisposto per i futuri DTO del backend:
-// - StatisticaSquadraDto
-// - PrestazioneCalciatoreDto
 // - ReportAiDto
 
 export interface RigaClassificaDto {
@@ -18,4 +16,56 @@ export interface RigaClassificaDto {
   differenzaReti: number
   punti: number
   forma?: string | null
+}
+
+export interface ModuloSquadraDto {
+  modulo: string
+  partiteGiocate: number
+}
+
+export interface StatisticaSquadraDto {
+  forma: string | null
+  giocateCasa: number
+  giocateTrasferta: number
+  giocateTotali: number
+  vittorieCasa: number
+  vittorieTrasferta: number
+  vittorieTotali: number
+  pareggiCasa: number
+  pareggiTrasferta: number
+  pareggiTotali: number
+  sconfitteCasa: number
+  sconfitteTrasferta: number
+  sconfitteTotali: number
+  cleanSheetTotali: number
+  senzaSegnareTotali: number
+  golFattiCasa: number
+  golFattiTrasferta: number
+  golFattiTotali: number
+  golSubitiCasa: number
+  golSubitiTrasferta: number
+  golSubitiTotali: number
+  golFattiPerFascia: number[]   // 6 valori: ['0-15', '16-30', '31-45', '46-60', '61-75', '76-90']
+  golSubitiPerFascia: number[]  // 6 valori: ['0-15', '16-30', '31-45', '46-60', '61-75', '76-90']
+  moduli: ModuloSquadraDto[]
+}
+
+export interface PrestazioneCalciatoreDto {
+  calciatoreId: number
+  nome: string
+  eta: number | null
+  nazionalita: string | null
+  photo: string | null
+  posizione: string | null
+  presenze: number | null
+  minuti: number | null
+  voto: number | null
+  tiriTotali: number | null
+  tiriInPorta: number | null
+  gol: number | null
+  assist: number | null
+  passaggiChiave: number | null
+  contrasti: number | null
+  gialli: number | null
+  rossi: number | null
 }
