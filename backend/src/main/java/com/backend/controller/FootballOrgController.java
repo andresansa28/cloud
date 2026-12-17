@@ -2,6 +2,8 @@ package com.backend.controller;
 
 // Controller per gestire le API di football-data.org (partite, competizioni, squadre, marcatori)
 
+import java.util.Map;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -9,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.backend.service.FootballOrgService;
+import com.backend.service.SquadraFootballDataService;
 
 import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.JsonNode;
@@ -19,6 +22,7 @@ import tools.jackson.databind.JsonNode;
 public class FootballOrgController {
 
     private final FootballOrgService footballService;
+    private final SquadraFootballDataService squadraFootballDataService;
 
     @GetMapping
     public String testConnessione() {
@@ -71,5 +75,14 @@ public class FootballOrgController {
     @GetMapping("/team/{teamId}/matches")
     public ResponseEntity<JsonNode> getPartiteSquadra(@PathVariable int teamId) {
         return ResponseEntity.ok(footballService.getPartiteSquadra(teamId));
+    }
+
+    @GetMapping("/team/lookup")
+    public ResponseEntity<Map<String, Object>> lookupSquadra(
+            @RequestParam("teamName") String teamName,
+            @RequestParam(value = "competitionCode", required = false) String competitionCode) {
+        return squadraFootballDataService.cercaSquadraPerNome(teamName, competitionCode)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

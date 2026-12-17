@@ -2,6 +2,7 @@ package com.backend.service;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatusCode;
@@ -79,6 +80,17 @@ public class FootballOrgService {
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, (request, response) -> {
                     throw new ErroreApiEsterna("L'API esterna ha risposto con errore HTTP " + response.getStatusCode());
+                })
+                .body(JsonNode.class);
+    }
+
+    public JsonNode getSquadreCompetizione(String competitionCode) {
+        String code = competitionCode.trim().toUpperCase(Locale.ROOT);
+        return restClient.get()
+                .uri("/competitions/{code}/teams", code)
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, (request, response) -> {
+                    throw new ErroreApiEsterna("football-data.org errore HTTP " + response.getStatusCode());
                 })
                 .body(JsonNode.class);
     }

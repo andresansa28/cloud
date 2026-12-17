@@ -1,10 +1,40 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import axios from 'axios'
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import type { ApiFootballEvent, ApiFootballMatch } from '../../../../shared/types/ApiFootball'
 
 const props = defineProps<{
   match: ApiFootballMatch
 }>()
+
+interface RispostaLookupSquadra {
+  id: number
+  name: string
+  shortName: string | null
+  competitionCode: string | null
+}
+
+const MAPPA_COMPETIZIONI: Record<number, string> = {
+  1: 'WC',
+  2: 'CL',
+  4: 'EC',
+  13: 'CLI',
+  39: 'PL',
+  40: 'ELC',
+  61: 'FL1',
+  71: 'BSA',
+  78: 'BL1',
+  88: 'DED',
+  94: 'PPL',
+  135: 'SA',
+  140: 'PD'
+}
+
+const router = useRouter()
+const risolvendoSquadra = ref<string | null>(null)
+const snackbarErrore = ref(false)
+const messaggioSnackbar = ref('')
 
 interface Marcatore {
   nome: string
@@ -96,6 +126,35 @@ const haParzialePrimoTempo = computed(
     props.match.score?.halftime?.away !== null &&
     props.match.score?.halftime?.away !== undefined
 )
+
+async function apriSquadra(teamName: string | undefined) {
+  if (!teamName || risolvendoSquadra.value !== null) {
+    return
+  }
+
+  const competitionCode = MAPPA_COMPETIZIONI[props.match.league.id]
+  const params = competitionCode ? { teamName, competitionCode } : { teamName }
+
+  risolvendoSquadra.value = teamName
+  try {
+    const response = await axios.get<RispostaLookupSquadra>(
+      'http://localhost:8080/api/football/team/lookup',
+      { params }
+    )
+
+    const compFinale = response.data.competitionCode ?? competitionCode
+    router.push({
+      path: `/squadra/${response.data.id}`,
+      ...(compFinale ? { query: { competition: compFinale } } : {})
+    })
+  } catch (err) {
+    messaggioSnackbar.value = `Statistiche non disponibili per ${teamName}.`
+    snackbarErrore.value = true
+    console.error('Errore lookup squadra:', err)
+  } finally {
+    risolvendoSquadra.value = null
+  }
+}
 </script>
 
 <template>
@@ -114,15 +173,25 @@ const haParzialePrimoTempo = computed(
     <v-row align="center" justify="center" class="text-center">
       <!-- Squadra Casa -->
       <v-col cols="4">
-        <v-avatar size="68" rounded="0" class="mb-2 bg-transparent">
-          <v-img v-if="match.teams.home.logo" :src="match.teams.home.logo" :alt="match.teams.home.name">
-            <template #error>
-              <v-icon icon="mdi-shield-outline" size="48" color="grey" />
-            </template>
-          </v-img>
-          <v-icon v-else icon="mdi-shield-outline" size="48" color="grey" />
-        </v-avatar>
-        <h2 class="text-h6 font-weight-bold">{{ match.teams.home.name }}</h2>
+        <div
+          class="squadra-cliccabile d-inline-flex flex-column align-center"
+          :class="{ 'squadra-in-caricamento': risolvendoSquadra === match.teams.home.name }"
+          role="button"
+          tabindex="0"
+          :title="`Vai alle statistiche di ${match.teams.home.name}`"
+          @click="apriSquadra(match.teams.home.name)"
+          @keyup.enter="apriSquadra(match.teams.home.name)"
+        >
+          <v-avatar size="68" rounded="0" class="mb-2 bg-transparent">
+            <v-img v-if="match.teams.home.logo" :src="match.teams.home.logo" :alt="match.teams.home.name">
+              <template #error>
+                <v-icon icon="mdi-shield-outline" size="48" color="grey" />
+              </template>
+            </v-img>
+            <v-icon v-else icon="mdi-shield-outline" size="48" color="grey" />
+          </v-avatar>
+          <h2 class="text-h6 font-weight-bold">{{ match.teams.home.name }}</h2>
+        </div>
       </v-col>
 
       <!-- Risultato & Stato -->
@@ -147,15 +216,25 @@ const haParzialePrimoTempo = computed(
 
       <!-- Squadra Trasferta -->
       <v-col cols="4">
-        <v-avatar size="68" rounded="0" class="mb-2 bg-transparent">
-          <v-img v-if="match.teams.away.logo" :src="match.teams.away.logo" :alt="match.teams.away.name">
-            <template #error>
-              <v-icon icon="mdi-shield-outline" size="48" color="grey" />
-            </template>
-          </v-img>
-          <v-icon v-else icon="mdi-shield-outline" size="48" color="grey" />
-        </v-avatar>
-        <h2 class="text-h6 font-weight-bold">{{ match.teams.away.name }}</h2>
+        <div
+          class="squadra-cliccabile d-inline-flex flex-column align-center"
+          :class="{ 'squadra-in-caricamento': risolvendoSquadra === match.teams.away.name }"
+          role="button"
+          tabindex="0"
+          :title="`Vai alle statistiche di ${match.teams.away.name}`"
+          @click="apriSquadra(match.teams.away.name)"
+          @keyup.enter="apriSquadra(match.teams.away.name)"
+        >
+          <v-avatar size="68" rounded="0" class="mb-2 bg-transparent">
+            <v-img v-if="match.teams.away.logo" :src="match.teams.away.logo" :alt="match.teams.away.name">
+              <template #error>
+                <v-icon icon="mdi-shield-outline" size="48" color="grey" />
+              </template>
+            </v-img>
+            <v-icon v-else icon="mdi-shield-outline" size="48" color="grey" />
+          </v-avatar>
+          <h2 class="text-h6 font-weight-bold">{{ match.teams.away.name }}</h2>
+        </div>
       </v-col>
     </v-row>
 
@@ -218,5 +297,25 @@ const haParzialePrimoTempo = computed(
         <span>Arbitro: {{ match.fixture.referee }}</span>
       </div>
     </div>
+    <v-snackbar v-model="snackbarErrore" color="warning" timeout="3000" location="bottom">
+      {{ messaggioSnackbar }}
+    </v-snackbar>
   </v-card>
 </template>
+
+<style scoped>
+.squadra-cliccabile {
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.squadra-cliccabile:hover h2 {
+  text-decoration: underline;
+  color: rgb(var(--v-theme-primary));
+}
+
+.squadra-in-caricamento {
+  opacity: 0.6;
+  pointer-events: none;
+}
+</style>
