@@ -1,10 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { ApiFootballMatch } from '../../../../shared/types/ApiFootball'
+import type { ApiFootballEvent, ApiFootballMatch } from '../../../../shared/types/ApiFootball'
 
 const props = defineProps<{
   match: ApiFootballMatch
 }>()
+
+interface Marcatore {
+  nome: string
+  minuto: number
+  extra?: number | null
+  detail: string
+}
 
 const STATI_IN_CORSO = new Set(['1H', 'HT', '2H', 'ET', 'P', 'BT'])
 const STATI_FINITI = new Set(['FT', 'AET', 'PEN'])
@@ -43,6 +50,44 @@ const dataFormattata = computed(() => {
     year: 'numeric'
   })
 })
+
+const estraiMarcatori = (teamId: number): Marcatore[] => {
+  const eventi = props.match.events ?? []
+
+  return eventi
+    .filter(
+      (ev: ApiFootballEvent) =>
+        ev.type === 'Goal' &&
+        ev.detail !== 'Missed Penalty' &&
+        ev.team.id === teamId &&
+        Boolean(ev.player?.name)
+    )
+    .sort(
+      (a, b) =>
+        a.time.elapsed - b.time.elapsed || (a.time.extra ?? 0) - (b.time.extra ?? 0)
+    )
+    .map((ev) => ({
+      nome: ev.player!.name!,
+      minuto: ev.time.elapsed,
+      extra: ev.time.extra,
+      detail: ev.detail
+    }))
+}
+
+const marcatoriCasa = computed<Marcatore[]>(() =>
+  estraiMarcatori(props.match.teams.home.id)
+)
+
+const marcatoriTrasferta = computed<Marcatore[]>(() =>
+  estraiMarcatori(props.match.teams.away.id)
+)
+
+const formattaMinuto = (m: Marcatore): string => {
+  const base = m.extra ? `${m.minuto}+${m.extra}'` : `${m.minuto}'`
+  if (m.detail === 'Penalty') return `${base} (rig.)`
+  if (m.detail === 'Own Goal') return `${base} (aut.)`
+  return base
+}
 
 const haParzialePrimoTempo = computed(
   () =>
@@ -111,6 +156,48 @@ const haParzialePrimoTempo = computed(
           <v-icon v-else icon="mdi-shield-outline" size="48" color="grey" />
         </v-avatar>
         <h2 class="text-h6 font-weight-bold">{{ match.teams.away.name }}</h2>
+      </v-col>
+    </v-row>
+
+    <!-- Marcatori sotto le rispettive squadre -->
+    <v-row
+      v-if="marcatoriCasa.length > 0 || marcatoriTrasferta.length > 0"
+      align="start"
+      justify="center"
+      class="text-center mt-0"
+    >
+      <v-col cols="4" class="pt-1 pb-0">
+        <div
+          v-for="(m, idx) in marcatoriCasa"
+          :key="`home-${m.minuto}-${m.extra ?? 0}-${m.nome}-${idx}`"
+          class="d-flex align-center justify-center ga-1 text-caption text-medium-emphasis mb-1"
+        >
+          <v-icon
+            icon="mdi-soccer"
+            size="13"
+            :color="m.detail === 'Own Goal' ? 'error' : 'success'"
+          />
+          <span class="font-weight-medium text-high-emphasis">{{ m.nome }}</span>
+          <span>{{ formattaMinuto(m) }}</span>
+        </div>
+      </v-col>
+
+      <v-col cols="4" class="pa-0" />
+
+      <v-col cols="4" class="pt-1 pb-0">
+        <div
+          v-for="(m, idx) in marcatoriTrasferta"
+          :key="`away-${m.minuto}-${m.extra ?? 0}-${m.nome}-${idx}`"
+          class="d-flex align-center justify-center ga-1 text-caption text-medium-emphasis mb-1"
+        >
+          <v-icon
+            icon="mdi-soccer"
+            size="13"
+            :color="m.detail === 'Own Goal' ? 'error' : 'success'"
+          />
+          <span class="font-weight-medium text-high-emphasis">{{ m.nome }}</span>
+          <span>{{ formattaMinuto(m) }}</span>
+        </div>
       </v-col>
     </v-row>
 
