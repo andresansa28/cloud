@@ -3,6 +3,8 @@ import axios from 'axios'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Classifica from '../../../shared/components/Classifica.vue'
+import { useAuth } from '../../../shared/composables/useAuth'
+import { usePreferiti } from '../../../shared/composables/usePreferiti'
 import type { RigaClassificaDto } from '../../../shared/types/BackendDto'
 import type {
   FootballDataCompetition,
@@ -19,6 +21,11 @@ import StatisticheCompetizione from './components/StatisticheCompetizione.vue'
 
 const route = useRoute()
 const router = useRouter()
+const { isLoggato } = useAuth()
+const {
+  isCompetizionePreferita,
+  toggleCompetizionePreferita
+} = usePreferiti()
 
 const tabAttivo = ref<string>('classifica')
 const classifica = ref<RigaClassifica[]>([])
@@ -35,6 +42,14 @@ const erroreMarcatori = ref<string | null>(null)
 const partite = ref<FootballDataMatch[] | null>(null)
 const errorePartite = ref<string | null>(null)
 const partiteCaricate = ref(false)
+const salvataggioPreferito = ref(false)
+const snackbar = ref(false)
+const snackbarMessage = ref('')
+const snackbarLogin = ref(false)
+
+const competizioneNeiPreferiti = computed(() =>
+  competizioneInfo.value ? isCompetizionePreferita(competizioneInfo.value.id) : false
+)
 
 const tipiClassificaDisponibili = computed(() =>
   (['TOTAL', 'HOME', 'AWAY'] as const).filter((type) => classifiche.value[type]?.length)
@@ -67,6 +82,46 @@ const apriSquadra = (teamId: number) => {
     path: `/squadra/${teamId}`,
     query: competizioneInfo.value?.code ? { competition: competizioneInfo.value.code } : undefined
   })
+}
+
+const mostraSnackbar = (messaggio: string, login = false) => {
+  snackbarMessage.value = messaggio
+  snackbarLogin.value = login
+  snackbar.value = true
+}
+
+const vaiAlLogin = () => {
+  void router.push({ path: '/login', query: { redirect: route.fullPath } })
+}
+
+const gestisciPreferitoCompetizione = async () => {
+  const competizione = competizioneInfo.value
+  if (!competizione) return
+  if (!isLoggato.value) {
+    mostraSnackbar('Accedi per salvare questa competizione nei preferiti', true)
+    return
+  }
+
+  const eraNeiPreferiti = competizioneNeiPreferiti.value
+  salvataggioPreferito.value = true
+  try {
+    await toggleCompetizionePreferita({
+      competitionId: competizione.id,
+      code: competizione.code ?? null,
+      name: competizione.name,
+      emblem: competizione.emblem ?? null
+    })
+    mostraSnackbar(
+      eraNeiPreferiti
+        ? 'Competizione rimossa dai preferiti.'
+        : 'Competizione aggiunta ai preferiti.'
+    )
+  } catch (err) {
+    console.error('Errore aggiornamento competizione preferita:', err)
+    mostraSnackbar('Impossibile aggiornare i preferiti.')
+  } finally {
+    salvataggioPreferito.value = false
+  }
 }
 
 onMounted(async () => {
@@ -190,9 +245,22 @@ watch(tabAttivo, async (tab) => {
               <div class="text-overline text-medium-emphasis">
                 Classifica Ufficiale
               </div>
-              <h1 class="text-h4 font-weight-bold">
-                {{ competizioneInfo.name }}
-              </h1>
+              <div class="d-flex align-center flex-wrap ga-2">
+                <h1 class="text-h4 font-weight-bold">
+                  {{ competizioneInfo.name }}
+                </h1>
+                <v-btn
+                  :icon="competizioneNeiPreferiti ? 'mdi-star' : 'mdi-star-outline'"
+                  :color="competizioneNeiPreferiti ? 'amber-darken-2' : undefined"
+                  variant="text"
+                  size="small"
+                  :loading="salvataggioPreferito"
+                  :disabled="!competizioneInfo"
+                  :aria-label="competizioneNeiPreferiti ? 'Nei preferiti' : 'Aggiungi ai preferiti'"
+                  :title="competizioneNeiPreferiti ? 'Nei preferiti' : 'Aggiungi ai preferiti'"
+                  @click="gestisciPreferitoCompetizione"
+                />
+              </div>
             </div>
           </div>
 
@@ -266,5 +334,12 @@ watch(tabAttivo, async (tab) => {
         </v-window-item>
       </v-window>
     </div>
+
+    <v-snackbar v-model="snackbar" timeout="4000">
+      {{ snackbarMessage }}
+      <template #actions>
+        <v-btn v-if="snackbarLogin" variant="text" @click="vaiAlLogin">Accedi</v-btn>
+      </template>
+    </v-snackbar>
   </v-container>
 </template>

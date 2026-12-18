@@ -12,7 +12,10 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.backend.entity.dto.UtenteResponseDto;
 import com.backend.service.UtenteDetailsService;
+
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 
@@ -26,7 +29,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, ObjectMapper objectMapper) throws Exception {
         return http
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -43,7 +46,11 @@ public class SecurityConfig {
                         .successHandler((request, response, authentication) -> {
                             response.setStatus(200);
                             response.setContentType("application/json");
-                            response.getWriter().write("{\"message\": \"Login effettuato con successo\"}");
+                            SecurityUser utente = (SecurityUser) authentication.getPrincipal();
+                            objectMapper.writeValue(
+                                    response.getWriter(),
+                                    new UtenteResponseDto(utente.getId(), utente.getUsername())
+                            );
                         })
                         .failureHandler((request, response, exception) -> {
                             response.setStatus(401);

@@ -17,6 +17,10 @@ public class SecurityUser implements UserDetails {
         this.Utente = Utente;
     }
 
+    public Long getId() {
+        return Utente.getId();
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         String role = Utente.getRole();

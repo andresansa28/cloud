@@ -2,6 +2,30 @@
 // Predisposto per i futuri DTO del backend:
 // - ReportAiDto
 
+export interface UtenteResponseDto {
+  id: number
+  username: string
+}
+
+export interface SquadraPreferitaDto {
+  footballDataTeamId: number
+  nome: string
+  stemma: string | null
+  competitionCode: string | null
+}
+
+export interface CompetizionePreferitaDto {
+  competitionId: number
+  code: string | null
+  name: string
+  emblem: string | null
+}
+
+export interface PreferitiUtenteDto {
+  squadre: SquadraPreferitaDto[]
+  competizioni: CompetizionePreferitaDto[]
+}
+
 export interface RigaClassificaDto {
   posizione: number
   squadraId: number

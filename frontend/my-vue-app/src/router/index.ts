@@ -8,6 +8,7 @@ import DettaglioCompetizione from '../features/stagione-corrente/competizioni/De
 import DettaglioPartita from '../features/stagione-corrente/partite/DettaglioPartita.vue'
 import StoricoStatistiche from '../features/storico/StoricoStatistiche.vue'
 import DettaglioSquadra from '../features/stagione-corrente/squadre/DettaglioSquadra.vue'
+import PreferitiView from '../features/preferiti/PreferitiView.vue'
 
 
 const router = createRouter({
@@ -22,7 +23,8 @@ const router = createRouter({
     { path: '/competizione/:id', component: DettaglioCompetizione},
     { path: '/dettaglioPartita/:id', component: DettaglioPartita},
     { path: '/storico', component: StoricoStatistiche},
-    { path: '/squadra/:id', component: DettaglioSquadra}
+    { path: '/squadra/:id', component: DettaglioSquadra},
+    { path: '/preferiti', component: PreferitiView}
   ]
 })
 

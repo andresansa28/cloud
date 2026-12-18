@@ -1,11 +1,28 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuth } from '../../shared/composables/useAuth'
+import { usePreferiti } from '../../shared/composables/usePreferiti'
+import type { UtenteResponseDto } from '../../shared/types/BackendDto'
 
 const username = ref('')
 const password = ref('')
 const message = ref('')
 const messageType = ref<'success' | 'error' | 'info'>('info')
 const isLoading = ref(false)
+const route = useRoute()
+const router = useRouter()
+const { impostaUtente } = useAuth()
+const { caricaPreferiti } = usePreferiti()
+
+const isUtenteResponseDto = (valore: unknown): valore is UtenteResponseDto =>
+  typeof valore === 'object' &&
+  valore !== null &&
+  'id' in valore &&
+  typeof valore.id === 'number' &&
+  'username' in valore &&
+  typeof valore.username === 'string' &&
+  Boolean(valore.username)
 
 const loginUser = async () => {
   isLoading.value = true
@@ -27,9 +44,34 @@ const loginUser = async () => {
     })
 
     if (response.ok) {
-      message.value = 'Login effettuato con successo!'
-      messageType.value = 'success'
-      // Qui potrai fare un redirect tramite vue-router, ad es: router.push('/dashboard')
+      let data: unknown
+      try {
+        data = await response.json()
+      } catch {
+        message.value = 'Risposta non valida dal server durante il login.'
+        messageType.value = 'error'
+        return
+      }
+
+      if (!isUtenteResponseDto(data)) {
+        message.value = 'Risposta non valida dal server durante il login.'
+        messageType.value = 'error'
+        return
+      }
+
+      impostaUtente(data)
+      try {
+        await caricaPreferiti(true)
+      } catch (err) {
+        console.error('Errore caricamento preferiti dopo il login:', err)
+      }
+
+      const redirect = route.query.redirect
+      const destinazione =
+        typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')
+          ? redirect
+          : '/preferiti'
+      await router.replace(destinazione)
     } else if (response.status === 401) {
       message.value = 'Credenziali non valide. Riprova.'
       messageType.value = 'error'

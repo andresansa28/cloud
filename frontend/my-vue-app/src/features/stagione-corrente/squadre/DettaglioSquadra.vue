@@ -15,6 +15,8 @@ import type { ChartData, ChartOptions } from 'chart.js'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Bar, Line } from 'vue-chartjs'
+import { useAuth } from '../../../shared/composables/useAuth'
+import { usePreferiti } from '../../../shared/composables/usePreferiti'
 import type {
   FootballDataTeamDetails,
   FootballDataTeamMatch,
@@ -28,6 +30,11 @@ type MatchOutcome = 'V' | 'N' | 'P'
 
 const route = useRoute()
 const router = useRouter()
+const { isLoggato } = useAuth()
+const {
+  isSquadraPreferita,
+  toggleSquadraPreferita
+} = usePreferiti()
 const team = ref<FootballDataTeamDetails | null>(null)
 const matches = ref<FootballDataTeamMatch[]>([])
 const loading = ref(true)
@@ -36,9 +43,16 @@ const activeTab = ref('performance')
 const selectedCompetition = ref('all')
 const playerSearch = ref('')
 const selectedRole = ref('all')
+const salvataggioPreferito = ref(false)
+const snackbar = ref(false)
+const snackbarMessage = ref('')
+const snackbarLogin = ref(false)
 let currentRequest = 0
 
 const matchCompetitions = computed(() => team.value?.runningCompetitions ?? [])
+const squadraNeiPreferiti = computed(() =>
+  team.value ? isSquadraPreferita(team.value.id) : false
+)
 const competitionOptions = computed(() => [
   { title: 'Tutte le competizioni', value: 'all' },
   ...matchCompetitions.value.map((competition) => ({
@@ -281,6 +295,48 @@ const formatDateTime = (date: string) => {
     }).format(parsedDate)
 }
 
+const mostraSnackbar = (messaggio: string, login = false) => {
+  snackbarMessage.value = messaggio
+  snackbarLogin.value = login
+  snackbar.value = true
+}
+
+const vaiAlLogin = () => {
+  void router.push({ path: '/login', query: { redirect: route.fullPath } })
+}
+
+const gestisciPreferitoSquadra = async () => {
+  const squadra = team.value
+  if (!squadra) return
+  if (!isLoggato.value) {
+    mostraSnackbar('Accedi per salvare questa squadra nei preferiti', true)
+    return
+  }
+
+  const eraNeiPreferiti = squadraNeiPreferiti.value
+  salvataggioPreferito.value = true
+  try {
+    const competitionCode =
+      typeof route.query.competition === 'string'
+        ? route.query.competition
+        : squadra.runningCompetitions?.find((competition) => competition.code)?.code ?? null
+    await toggleSquadraPreferita({
+      footballDataTeamId: squadra.id,
+      nome: squadra.name,
+      stemma: squadra.crest || null,
+      competitionCode
+    })
+    mostraSnackbar(
+      eraNeiPreferiti ? 'Squadra rimossa dai preferiti.' : 'Squadra aggiunta ai preferiti.'
+    )
+  } catch (err) {
+    console.error('Errore aggiornamento squadra preferita:', err)
+    mostraSnackbar('Impossibile aggiornare i preferiti.')
+  } finally {
+    salvataggioPreferito.value = false
+  }
+}
+
 const loadTeam = async (id: string | string[]) => {
   const requestId = ++currentRequest
   const teamId = encodeURIComponent(String(id))
@@ -344,6 +400,16 @@ watch(() => route.params.id, (id) => {
           <div class="flex-grow-1">
             <div class="d-flex align-center flex-wrap ga-3">
               <h1 class="text-h4 font-weight-bold">{{ team.name }}</h1>
+              <v-btn
+                :icon="squadraNeiPreferiti ? 'mdi-star' : 'mdi-star-outline'"
+                :color="squadraNeiPreferiti ? 'amber-darken-2' : undefined"
+                variant="text"
+                size="small"
+                :loading="salvataggioPreferito"
+                :aria-label="squadraNeiPreferiti ? 'Nei preferiti' : 'Aggiungi ai preferiti'"
+                :title="squadraNeiPreferiti ? 'Nei preferiti' : 'Aggiungi ai preferiti'"
+                @click="gestisciPreferitoSquadra"
+              />
               <v-chip v-if="team.tla" color="primary" variant="tonal">{{ team.tla }}</v-chip>
             </div>
             <div class="d-flex flex-wrap ga-x-5 ga-y-2 mt-3 text-body-2 text-medium-emphasis">
@@ -610,6 +676,13 @@ watch(() => route.params.id, (id) => {
         </v-window-item>
       </v-window>
     </template>
+
+    <v-snackbar v-model="snackbar" timeout="4000">
+      {{ snackbarMessage }}
+      <template #actions>
+        <v-btn v-if="snackbarLogin" variant="text" @click="vaiAlLogin">Accedi</v-btn>
+      </template>
+    </v-snackbar>
   </v-container>
 </template>
 
