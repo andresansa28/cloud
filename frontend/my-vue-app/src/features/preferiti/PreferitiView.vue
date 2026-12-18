@@ -207,7 +207,12 @@ onMounted(async () => {
       </template>
     </template>
 
-    <v-snackbar v-model="snackbar" :color="snackbarColor" timeout="3000">
+    <v-snackbar
+      v-model="snackbar"
+      :color="snackbarColor"
+      :class="['feedback-snackbar', `feedback-snackbar--${snackbarColor}`]"
+      timeout="3000"
+    >
       {{ snackbarMessage }}
     </v-snackbar>
   </v-container>

@@ -89,38 +89,81 @@ const loginUser = async () => {
 </script>
 
 <template>
-  <v-card class="pa-5" width="400" elevation="4">
-    <v-card-title class="text-h5 text-center mb-4">Accesso</v-card-title>
-    
-    <v-form @submit.prevent="loginUser">
+  <v-card
+    class="auth-card pa-6 pa-sm-8"
+    width="100%"
+    max-width="460"
+    variant="flat"
+    border
+    rounded="xl"
+  >
+    <div class="d-flex align-center ga-4 mb-7">
+      <v-avatar size="56" color="primary" variant="tonal" rounded="lg">
+        <v-icon icon="mdi-soccer" size="30" />
+      </v-avatar>
+      <div>
+        <div class="text-overline text-primary font-weight-bold">CLOUDAPP CALCIO</div>
+        <h1 class="text-h5 font-weight-bold mb-1">Bentornato</h1>
+        <p class="text-body-2 text-medium-emphasis">Accedi al tuo account.</p>
+      </div>
+    </div>
+
+    <v-form class="d-flex flex-column ga-2" @submit.prevent="loginUser">
       <v-text-field
         v-model="username"
         label="Username"
+        prepend-inner-icon="mdi-account-outline"
         variant="outlined"
+        color="primary"
+        autocomplete="username"
+        rounded="lg"
         required
-      ></v-text-field>
+      />
 
       <v-text-field
         v-model="password"
         label="Password"
         type="password"
+        prepend-inner-icon="mdi-lock-outline"
         variant="outlined"
+        color="primary"
+        autocomplete="current-password"
+        rounded="lg"
         required
-      ></v-text-field>
+      />
 
-      <v-btn 
-        type="submit" 
-        color="success" 
-        block 
-        class="mt-4"
+      <v-btn
+        type="submit"
+        color="primary"
+        prepend-icon="mdi-login"
+        block
+        size="large"
+        rounded="lg"
+        class="mt-2"
         :loading="isLoading"
       >
         Accedi
       </v-btn>
+
+      <v-alert
+        v-if="message"
+        class="mt-3"
+        :type="messageType"
+        variant="tonal"
+        border="start"
+        rounded="lg"
+        density="comfortable"
+      >
+        {{ message }}
+      </v-alert>
     </v-form>
 
-    <v-alert v-if="message" class="mt-4" :type="messageType" variant="tonal">
-      {{ message }}
-    </v-alert>
+    <v-divider class="my-6" />
+    <div class="d-flex align-center justify-center flex-wrap ga-1 text-body-2">
+      <span class="text-medium-emphasis">Non hai ancora un account?</span>
+      <v-btn to="/register" color="secondary" variant="text" size="small">
+        Registrati
+      </v-btn>
+    </div>
   </v-card>
 </template>

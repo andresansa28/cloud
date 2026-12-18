@@ -45,6 +45,7 @@ const partiteCaricate = ref(false)
 const salvataggioPreferito = ref(false)
 const snackbar = ref(false)
 const snackbarMessage = ref('')
+const snackbarColor = ref<'success' | 'error' | 'info'>('success')
 const snackbarLogin = ref(false)
 
 const competizioneNeiPreferiti = computed(() =>
@@ -84,9 +85,13 @@ const apriSquadra = (teamId: number) => {
   })
 }
 
-const mostraSnackbar = (messaggio: string, login = false) => {
+const mostraSnackbar = (
+  messaggio: string,
+  tipo: 'success' | 'error' | 'info' = 'success'
+) => {
   snackbarMessage.value = messaggio
-  snackbarLogin.value = login
+  snackbarColor.value = tipo
+  snackbarLogin.value = tipo === 'info'
   snackbar.value = true
 }
 
@@ -98,7 +103,7 @@ const gestisciPreferitoCompetizione = async () => {
   const competizione = competizioneInfo.value
   if (!competizione) return
   if (!isLoggato.value) {
-    mostraSnackbar('Accedi per salvare questa competizione nei preferiti', true)
+    mostraSnackbar('Accedi per salvare questa competizione nei preferiti', 'info')
     return
   }
 
@@ -118,7 +123,7 @@ const gestisciPreferitoCompetizione = async () => {
     )
   } catch (err) {
     console.error('Errore aggiornamento competizione preferita:', err)
-    mostraSnackbar('Impossibile aggiornare i preferiti.')
+    mostraSnackbar('Impossibile aggiornare i preferiti.', 'error')
   } finally {
     salvataggioPreferito.value = false
   }
@@ -143,6 +148,7 @@ onMounted(async () => {
         : response.data.standings[0]?.table ?? []
     tipoClassifica.value =
       (['TOTAL', 'HOME', 'AWAY'] as const).find((type) => classifiche.value[type]?.length) ?? 'TOTAL'
+    console.log(classifica.value)
   } catch (err) {
     errore.value = 'Impossibile recuperare la classifica per questa competizione.'
     console.error('Errore Axios:', err)
@@ -335,7 +341,12 @@ watch(tabAttivo, async (tab) => {
       </v-window>
     </div>
 
-    <v-snackbar v-model="snackbar" timeout="4000">
+    <v-snackbar
+      v-model="snackbar"
+      :color="snackbarColor"
+      :class="['feedback-snackbar', `feedback-snackbar--${snackbarColor}`]"
+      timeout="4000"
+    >
       {{ snackbarMessage }}
       <template #actions>
         <v-btn v-if="snackbarLogin" variant="text" @click="vaiAlLogin">Accedi</v-btn>

@@ -46,6 +46,7 @@ const selectedRole = ref('all')
 const salvataggioPreferito = ref(false)
 const snackbar = ref(false)
 const snackbarMessage = ref('')
+const snackbarColor = ref<'success' | 'error' | 'info'>('success')
 const snackbarLogin = ref(false)
 let currentRequest = 0
 
@@ -295,9 +296,13 @@ const formatDateTime = (date: string) => {
     }).format(parsedDate)
 }
 
-const mostraSnackbar = (messaggio: string, login = false) => {
+const mostraSnackbar = (
+  messaggio: string,
+  tipo: 'success' | 'error' | 'info' = 'success'
+) => {
   snackbarMessage.value = messaggio
-  snackbarLogin.value = login
+  snackbarColor.value = tipo
+  snackbarLogin.value = tipo === 'info'
   snackbar.value = true
 }
 
@@ -309,7 +314,7 @@ const gestisciPreferitoSquadra = async () => {
   const squadra = team.value
   if (!squadra) return
   if (!isLoggato.value) {
-    mostraSnackbar('Accedi per salvare questa squadra nei preferiti', true)
+    mostraSnackbar('Accedi per salvare questa squadra nei preferiti', 'info')
     return
   }
 
@@ -331,7 +336,7 @@ const gestisciPreferitoSquadra = async () => {
     )
   } catch (err) {
     console.error('Errore aggiornamento squadra preferita:', err)
-    mostraSnackbar('Impossibile aggiornare i preferiti.')
+    mostraSnackbar('Impossibile aggiornare i preferiti.', 'error')
   } finally {
     salvataggioPreferito.value = false
   }
@@ -677,7 +682,12 @@ watch(() => route.params.id, (id) => {
       </v-window>
     </template>
 
-    <v-snackbar v-model="snackbar" timeout="4000">
+    <v-snackbar
+      v-model="snackbar"
+      :color="snackbarColor"
+      :class="['feedback-snackbar', `feedback-snackbar--${snackbarColor}`]"
+      timeout="4000"
+    >
       {{ snackbarMessage }}
       <template #actions>
         <v-btn v-if="snackbarLogin" variant="text" @click="vaiAlLogin">Accedi</v-btn>

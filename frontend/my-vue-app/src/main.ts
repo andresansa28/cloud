@@ -14,7 +14,31 @@ const vuetify = createVuetify({
   components,
   directives,
   theme: {
-    defaultTheme: 'dark', // o 'light' a seconda delle tue preferenze
+    defaultTheme: 'light',
+    themes: {
+      light: {
+        colors: {
+          background: '#e2e8e1',
+          'on-background': '#24352b',
+          surface: '#ffffff',
+          'on-surface': '#26382e',
+          'surface-variant': '#f0f3ee',
+          'on-surface-variant': '#48594e',
+          primary: '#356d52',
+          'on-primary': '#ffffff',
+          secondary: '#826a3a',
+          'on-secondary': '#ffffff',
+          success: '#3b7856',
+          'on-success': '#ffffff',
+          info: '#3d758c',
+          'on-info': '#ffffff',
+          warning: '#946a1b',
+          'on-warning': '#ffffff',
+          error: '#a74444',
+          'on-error': '#ffffff'
+        }
+      }
+    }
   },
 })
 

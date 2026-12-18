@@ -212,7 +212,7 @@ const getRigheSquadre = (partita: ApiFootballMatch) => [
 
     <!-- STATO 4: Dati pronti raggruppati per Competizione -->
     <div v-else>
-      <div v-for="gruppo in partitePerCompetizione" :key="gruppo.league.id" class="mb-16">
+      <div v-for="gruppo in partitePerCompetizione" :key="gruppo.league.id" class="mb-10">
         <!-- Header del Campionato (cliccabile solo se mappato su football-data.org) -->
         <router-link
           v-if="MAPPA_CLASSIFICHE[gruppo.league.id]"
@@ -220,17 +220,18 @@ const getRigheSquadre = (partita: ApiFootballMatch) => [
           class="d-flex align-center justify-space-between mb-3 pb-2 border-b text-decoration-none text-high-emphasis"
         >
           <div class="d-flex align-center">
-            <v-avatar size="64" rounded="0" class="mr-3 bg-transparent">
+            <v-avatar size="80" rounded="0" class="mr-4 bg-transparent">
               <v-img
                 v-if="gruppo.league.logo"
                 :src="gruppo.league.logo"
                 :alt="gruppo.league.name"
+                contain
               >
                 <template #error>
-                  <v-icon icon="mdi-trophy-outline" color="grey" />
+                  <v-icon icon="mdi-trophy-outline" size="40" color="grey" />
                 </template>
               </v-img>
-              <v-icon v-else icon="mdi-trophy-outline" color="grey" />
+              <v-icon v-else icon="mdi-trophy-outline" size="40" color="grey" />
             </v-avatar>
 
             <div>
@@ -259,17 +260,18 @@ const getRigheSquadre = (partita: ApiFootballMatch) => [
           v-else
           class="d-flex align-center mb-3 pb-2 border-b text-high-emphasis"
         >
-          <v-avatar size="64" rounded="0" class="mr-3 bg-transparent">
+          <v-avatar size="80" rounded="0" class="mr-4 bg-transparent">
             <v-img
               v-if="gruppo.league.logo"
               :src="gruppo.league.logo"
               :alt="gruppo.league.name"
+              contain
             >
               <template #error>
-                <v-icon icon="mdi-trophy-outline" color="grey" />
+                <v-icon icon="mdi-trophy-outline" size="40" color="grey" />
               </template>
             </v-img>
-            <v-icon v-else icon="mdi-trophy-outline" color="grey" />
+            <v-icon v-else icon="mdi-trophy-outline" size="40" color="grey" />
           </v-avatar>
 
           <div>

@@ -297,7 +297,13 @@ async function apriSquadra(teamName: string | undefined) {
         <span>Arbitro: {{ match.fixture.referee }}</span>
       </div>
     </div>
-    <v-snackbar v-model="snackbarErrore" color="warning" timeout="3000" location="bottom">
+    <v-snackbar
+      v-model="snackbarErrore"
+      color="warning"
+      class="feedback-snackbar feedback-snackbar--warning"
+      timeout="3000"
+      location="bottom"
+    >
       {{ messaggioSnackbar }}
     </v-snackbar>
   </v-card>

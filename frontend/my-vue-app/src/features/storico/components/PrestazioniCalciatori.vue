@@ -199,13 +199,13 @@ const radarOptions = {
         stepSize: 25
       },
       grid: {
-        color: 'rgba(255, 255, 255, 0.15)'
+        color: 'rgba(36, 56, 43, 0.14)'
       },
       angleLines: {
-        color: 'rgba(255, 255, 255, 0.15)'
+        color: 'rgba(36, 56, 43, 0.14)'
       },
       pointLabels: {
-        color: '#E0E0E0',
+        color: '#44564b',
         font: {
           size: 12,
           weight: 'bold' as const
